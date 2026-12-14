@@ -22,7 +22,7 @@ from app.database import connect
 HEADERS = {"X-Requested-With": "BeforeSubmit"}
 
 
-class AccountTests(unittest.TestCase):
+class AccountFixture(unittest.TestCase):
     def setUp(self):
         self.database_name = f"beforesubmit_test_{uuid4().hex}"
         self.mongo = connect(Settings())
@@ -51,6 +51,7 @@ class AccountTests(unittest.TestCase):
         client.headers["X-CSRF-Token"] = response.json()["csrf_token"]
         return response
 
+class AccountTests(AccountFixture):
     def test_initial_admin_is_hashed_and_setup_is_idempotent(self):
         admin = self.database.users.find_one({"role": "admin"})
         self.assertEqual(admin["username"], "owner")

@@ -23,3 +23,4 @@ def ensure_indexes(database):
     database.sessions.create_index("expires_at", expireAfterSeconds=0)
     database.sessions.create_index([("user_id", ASCENDING)])
     database.login_attempts.create_index("expires_at", expireAfterSeconds=0)
+    database.checklists.create_index([("owner_id", ASCENDING), ("updated_at", -1), ("_id", -1)])

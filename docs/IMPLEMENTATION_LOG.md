@@ -85,3 +85,15 @@ Browser-tab automation remained unavailable, and the desktop screenshot did not 
 ### Manual verification follow-up
 
 On December 14, 2026, the user confirmed initial administrator creation, administrator login, regular-account creation, and regular-user login. After being given the logout/refresh and deleted-account session/login checks, the user reported that the workflow worked well. Recorded this as user-reported browser verification in `PHASE_2_VERIFICATION.md`, without recording any usernames or passwords. Phase 2 is complete locally; Phase 3 remains the next implementation phase.
+
+## Phase 3: checklist workflow
+
+### Batch 1: persistent, owner-restricted checklists
+
+- Added checklist creation, paginated listing, retrieval, editing, and deletion with owner-filtered database operations.
+- Added item IDs, source-passage validation, content limits, timestamps, progress counts, and revision-based update protection.
+- Reused authentication and CSRF checks; administrator status does not grant access to other users' work.
+- Extended regular-account deletion to remove owned checklists.
+- Added seven checklist integration tests using disposable databases, including real regular-user save/reopen and API-restart persistence.
+
+All 19 backend integration tests passed. Checklist items are entered manually in this phase; no model extraction or simulated AI result is presented. The editor and user-facing workflow follow in the next batch.

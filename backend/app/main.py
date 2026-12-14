@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from pymongo.errors import PyMongoError
 
 from app.auth import router
+from app.checklists import router as checklist_router
 from app.config import Settings
 from app.database import connect, ensure_indexes
 
@@ -35,10 +36,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="BeforeSubmit API", version="0.1.0", lifespan=lifespan)
     app.include_router(router)
+    app.include_router(checklist_router)
 
     @app.middleware("http")
     async def browser_request_guard(request: Request, call_next):
-        if request.url.path.startswith(("/api/auth/", "/api/admin/")) and not request.app.state.accounts_ready:
+        if request.url.path.startswith(("/api/auth/", "/api/admin/", "/api/checklists")) and not request.app.state.accounts_ready:
             return JSONResponse(status_code=503, content={"detail": "Accounts are temporarily unavailable. Please try again later."})
         if request.url.path.startswith("/api/") and request.method not in {"GET", "HEAD", "OPTIONS"}:
             origin = request.headers.get("origin")

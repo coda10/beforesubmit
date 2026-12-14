@@ -1,6 +1,6 @@
 # Backend
 
-FastAPI and the synchronous PyMongo driver provide the local API. Accounts use Argon2 password hashes and revocable database sessions. Checklist functionality is not implemented yet.
+FastAPI and the synchronous PyMongo driver provide the local API. Accounts use Argon2 password hashes and revocable database sessions. Checklists are persisted with owner checks and revision-based update protection. Model extraction is not implemented yet.
 
 ## Run locally
 
@@ -46,10 +46,25 @@ Mutation requests require `X-Requested-With: BeforeSubmit`. Authenticated mutati
 
 After 10 failed login attempts for the same username/client address, that combination is blocked until the 15-minute window expires. This is a basic local safeguard; proxy-aware and distributed abuse controls belong in later deployment work. Use `COOKIE_SECURE=true` for HTTPS deployment; it remains false for local HTTP. If account indexes fail during startup, account routes stay unavailable until MongoDB is fixed and the API restarts.
 
+## Checklist routes
+
+All checklist routes require a valid session. Mutations also require the standard custom header and CSRF token described above.
+
+| Route | Behavior |
+| --- | --- |
+| `POST /api/checklists` | Save a draft with title, instructions, and optional manual items |
+| `GET /api/checklists?offset=0` | List the owner's checklists, 20 at a time, with progress counts and `next_offset` |
+| `GET /api/checklists/{id}` | Return an owned checklist with content, revision, and timestamps |
+| `PUT /api/checklists/{id}` | Replace editable content only if the submitted revision matches |
+| `DELETE /api/checklists/{id}` | Delete an owned checklist |
+
+Each item has a UUID, requirement text, supporting passage, and completion flag. Supporting passages must occur in the supplied instructions, allowing differences in whitespace from copied PDF text. Limits are 120 title characters, 20,000 instruction characters, 100 items, 500 characters per requirement, and 2,000 per passage. Unknown fields and duplicate item IDs are rejected. Ownership comes only from the authenticated session, never from submitted fields. Administrators cannot read another user's work. Foreign and missing IDs both return HTTP 404. Stale updates return HTTP 409 instead of overwriting newer work.
+
+Deleting a regular account also removes its owned checklists in the normal deletion flow. Existing session checks prevent access after account deletion even if a cleanup operation fails.
+
 Later responsibilities:
 
 - Authenticated requests to the private vLLM endpoint.
-- Validation of extracted requirements and supporting passages.
-- Owner-restricted persistence of checklists and completion progress.
+- Model-output validation using the checklist schema and supporting-passage checks.
 
 The API binds to loopback for development. The frontend development server will proxy `/api` requests to this API, so no permissive CORS configuration is required.

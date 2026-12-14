@@ -127,3 +127,4 @@ def delete_user(user_id: str, request: Request, context: dict = Depends(administ
     if not deleted.deleted_count:
         raise HTTPException(404, "User not found.")
     database.sessions.delete_many({"user_id": ObjectId(user_id)})
+    database.checklists.delete_many({"owner_id": ObjectId(user_id)})
