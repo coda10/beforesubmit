@@ -21,4 +21,29 @@ Validation before the first push: Python source compilation passed, and a FastAP
 - Added Node.js 22 from conda-forge to the project environment definition; the defaults channel did not supply it.
 - Kept account and checklist interactions out of the foundation screen until their implementation phases.
 
-End-to-end verification and consolidated startup documentation follow in the next batch.
+Validation before the second push: the TypeScript check and Vite production build passed. npm reported no known vulnerabilities during dependency installation. Added Vite's client type declarations to resolve the CSS side-effect import during the initial build.
+
+### Batch 3: Local integration checks and run instructions
+
+- Added integration checks that launch real API processes on isolated loopback ports.
+- Verified the healthy MongoDB response and HTTP 503 for an intentionally unavailable database endpoint without stopping the shared MongoDB service.
+- Wrote a uniquely identified temporary MongoDB record, stopped the test API process, started a new process, retrieved the same record, and removed only that record afterward.
+- Added consolidated setup, startup, test, and shutdown instructions in `LOCAL_DEVELOPMENT.md`.
+- Updated the root README to reflect MongoDB and the implemented local foundation.
+
+Results on December 14, 2026:
+
+| Check | Result |
+| --- | --- |
+| Backend Python compilation | Passed |
+| TypeScript check and Vite production build | Passed |
+| Real MongoDB health response | HTTP 200, healthy/connected |
+| Unavailable MongoDB response | HTTP 503, degraded/disconnected; no connection details returned |
+| Temporary record across API process restart | Passed; temporary record removed afterward |
+| Backend integration suite | 3 tests passed |
+| Frontend development proxy to API and MongoDB | HTTP 200, healthy/connected |
+| Frontend HTML served | HTTP 200 with BeforeSubmit title |
+
+The local backend and frontend were started on ports 8000 and 5173 for verification. Automated browser access was unavailable, so visual layout and clicking the connection retry control have not been verified in a browser. Those remain manual checks, not reported passes.
+
+Phase 1 does not implement user accounts, saved checklists, model inference, or AWS deployment. The temporary-record check proves the MongoDB storage foundation across an API restart, not the later authenticated saved-work workflow.

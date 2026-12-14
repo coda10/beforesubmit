@@ -12,37 +12,52 @@ The first version will request assignment instructions only, without completed s
 
 ## Status
 
-Initial project structure only. The application, model deployment, and AWS resources have not been implemented or verified.
+Phase 1 local foundation: React/TypeScript frontend, FastAPI backend, and local MongoDB connectivity. The frontend displays a live connection check. Accounts, checklist generation, saved user work, vLLM, and AWS deployment are not implemented yet.
 
-## Planned architecture
+## Architecture direction
 
 - **React frontend:** provides login, checklist creation, and saved-checklist views.
 - **Python backend:** enforces authentication, administrator permissions, ownership, and access to the model.
-- **Private database on AWS:** persists accounts, sessions, checklists, and completion progress across application restarts.
+- **MongoDB:** runs locally in Phase 1; will persist accounts, sessions, checklists, and completion progress. Its later AWS deployment must remain private.
 - **Private vLLM server on AWS:** serves an open-weight model through an OpenAI-compatible endpoint.
 
-The browser will reach the public application. Database and vLLM endpoints will remain private. AWS hosting makes the application available across devices without requiring students to run a model or database locally. The exact hosting layout, database, and model are pending; vLLM feasibility on the allowed AWS hardware must be checked.
+For local development, the browser reaches Vite on `127.0.0.1:5173`, which proxies `/api` to FastAPI on `127.0.0.1:8000`; FastAPI connects to MongoDB on `127.0.0.1:27017`. The later cloud application will provide cross-device access without requiring students to run the model or database themselves. AWS configuration and vLLM feasibility on the allowed hardware remain pending.
 
 ## Repository structure
 
 ```text
-frontend/               React frontend workspace
-  src/                  Frontend source placeholder
-backend/                Python backend workspace
-  app/                  Backend source placeholder
+frontend/               React, TypeScript, and Vite
+  src/                  Connection screen and styles
+backend/                FastAPI and MongoDB configuration
+  app/                  API and configuration
+  tests/                Local foundation integration checks
 deployment/             AWS and private vLLM deployment notes
 docs/                   Project discussion and documentation
-environment.yml         Local Python environment definition
+environment.yml         Local Python and Node.js environment definition
 ```
 
-## Local Python environment
+## Run locally
 
 ```powershell
 conda env create -f environment.yml
 conda activate beforesubmit
+python -m pip install -r backend/requirements-dev.txt
+npm --prefix frontend ci
 ```
 
-If the environment already exists, only run the activation command. Python 3.11 and pip are included; application dependencies will be added during implementation. React setup and launch commands will be documented when the frontend is initialized.
+Skip environment creation if `beforesubmit` already exists. With MongoDB running locally, start the API in one activated terminal:
+
+```powershell
+python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --reload
+```
+
+In another activated terminal:
+
+```powershell
+npm --prefix frontend run dev
+```
+
+Open `http://127.0.0.1:5173`. See [local development and verification](docs/LOCAL_DEVELOPMENT.md) for configuration, test commands, and shutdown steps.
 
 ## Development
 
@@ -52,4 +67,4 @@ See [the discussion record](docs/PROJECT_DISCUSSION.md) for product scope, cours
 
 ## AI use
 
-OpenAI Codex has assisted with reviewing the assignment, researching and discussing the product idea, documenting the project, creating the Conda environment, and preparing this repository structure. This disclosure will be updated as implementation progresses.
+OpenAI Codex has assisted with reviewing the assignment, researching and discussing the product idea, documenting the project, creating the development environment, implementing the local React/FastAPI/MongoDB foundation, and preparing verification checks and incremental commits. This disclosure will be updated as implementation progresses.
