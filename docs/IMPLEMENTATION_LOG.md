@@ -118,3 +118,17 @@ All 11 frontend interaction tests passed, along with TypeScript and the producti
 - The running API initially still served old routes despite its reload watcher. Restarted only the identified project process and its Python children, then verified the new checklist routes were registered, anonymous GET/POST through the React proxy returned HTTP 401, and MongoDB health returned HTTP 200.
 
 The API is running locally with the new routes. Tests used disposable databases; the running-route checks did not create or read real user checklists. User browser verification of Phase 3 remains pending. No model extraction, vLLM, or AWS resources were added.
+
+## Phase 4: real local AI integration
+
+The user asked to proceed while Phase 3's manual browser verification remains pending.
+
+### Batch 1: local model configuration and validated client
+
+- Found an NVIDIA RTX 5070 Laptop GPU with 8,151 MiB VRAM, approximately 32 GiB system RAM, and an installed Docker Desktop Linux/WSL2 engine.
+- Started Docker Desktop and began downloading the official vLLM v0.13.0 image; selected public Qwen3-1.7B for the initial local test.
+- Added loopback-only Docker Compose configuration, cache volumes, conservative single-sequence settings, and local start/stop documentation.
+- Added a real HTTP client for vLLM's OpenAI-compatible structured-output API, quotation validation, failure handling, deduplication, and prompt-free request metrics.
+- Moved httpx into runtime dependencies and added model settings with secret placeholders.
+
+Five model-client tests passed using explicit HTTP fixtures for error and validation checks. Docker Compose configuration validation passed. These fixture tests are not real-inference evidence; actual model startup and end-to-end generation remain to be verified after the download.

@@ -1,0 +1,48 @@
+name: beforesubmit-model
+
+services:
+  vllm:
+    image: vllm/vllm-openai:v0.13.0
+    ports:
+      - "127.0.0.1:8001:8000"
+    gpus: all
+    shm_size: "2gb"
+    environment:
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      VLLM_NO_USAGE_STATS: "1"
+      DO_NOT_TRACK: "1"
+      VLLM_ATTENTION_BACKEND: TRITON_ATTN
+    volumes:
+      - model-cache:/root/.cache/huggingface
+      - vllm-cache:/root/.cache/vllm
+    command:
+      - --model
+      - Qwen/Qwen3-1.7B
+      - --served-model-name
+      - Qwen/Qwen3-1.7B
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8000"
+      - --max-model-len
+      - "8192"
+      - --max-num-seqs
+      - "1"
+      - --max-num-batched-tokens
+      - "4096"
+      - --gpu-memory-utilization
+      - "0.70"
+      - --enforce-eager
+      - --generation-config
+      - vllm
+      - --disable-log-requests
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      start_period: 300s
+      retries: 4
+
+volumes:
+  model-cache:
+  vllm-cache:
