@@ -1,0 +1,57 @@
+:root {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  color: #263c33;
+  background: #f7f7f0;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { font: inherit; }
+a { color: inherit; }
+.page { max-width: 1120px; padding: 0 40px; margin: 0 auto; }
+.site-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 30px 0; border-bottom: 1px solid #dce2d8; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 750; font-size: 21px; text-decoration: none; letter-spacing: -0.6px; }
+.brand-mark { display: grid; place-items: center; background: #224e40; color: #fff; width: 29px; height: 31px; border-radius: 6px; font-size: 19px; }
+.environment-label { font-size: 12px; padding: 6px 10px; border: 1px solid #d6ded1; border-radius: 20px; color: #526448; }
+main { display: grid; grid-template-columns: 1.15fr 1fr; gap: 54px; padding: 76px 0 60px; }
+.eyebrow { font-size: 11px; font-weight: 750; letter-spacing: 1.6px; text-transform: uppercase; }
+.intro .eyebrow { margin: 0 0 24px; color: #596b49; }
+h1 { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(36px, 4.5vw, 54px); line-height: 1.1; letter-spacing: -1.8px; font-weight: 500; margin: 0 0 24px; }
+.intro-copy { font-size: 16px; line-height: 1.8; max-width: 430px; color: #59665b; margin: 0; }
+.connection-panel { align-self: start; background: #fff; border: 1px solid #dce3d7; padding: 28px; border-radius: 14px; box-shadow: 0 8px 26px #263c3305; }
+.panel-topline { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 28px; }
+.panel-topline .eyebrow { font-size: 10px; color: #596b49; }
+.status-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; background: #a0a99a; }
+.status-dot.connected { background: #397454; }
+.status-dot.api-offline, .status-dot.database-offline { background: #b46b32; }
+.connection-panel h2 { font-size: 21px; line-height: 1.35; font-weight: 650; margin: 0 0 12px; letter-spacing: -0.4px; }
+.connection-panel p { line-height: 1.7; font-size: 14px; color: #59665b; margin: 0 0 24px; }
+button { border: 0; background: #224e40; color: white; padding: 12px 18px; border-radius: 7px; cursor: pointer; font-size: 13px; font-weight: 600; }
+button:hover:not(:disabled) { background: #163e30; }
+button:disabled { opacity: 0.6; cursor: wait; }
+button:focus-visible, a:focus-visible { outline: 3px solid #9a6935; outline-offset: 4px; }
+.connection-panel .development-note { font-size: 12px; border-top: 1px solid #edf0e8; padding-top: 18px; margin: 24px 0 0; }
+.workflow { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; padding-top: 44px; border-top: 1px solid #dce2d8; }
+.step-number { color: #66764d; font-size: 12px; font-weight: 600; }
+.workflow h2 { font-size: 16px; font-weight: 650; margin: 15px 0 10px; }
+.workflow p { color: #59665b; font-size: 14px; line-height: 1.7; margin: 0; max-width: 260px; }
+footer { border-top: 1px solid #dce2d8; padding: 24px 0; color: #65705d; font-size: 12px; }
+footer span { margin: 0 10px; color: #a5ae9c; }
+@media (max-width: 760px) {
+  .page { padding: 0 22px; }
+  .site-header { padding: 22px 0; }
+  .brand { font-size: 18px; }
+  .environment-label { font-size: 10px; }
+  main { grid-template-columns: 1fr; gap: 32px; padding: 46px 0; }
+  .workflow { gap: 24px; padding-top: 32px; }
+  .workflow h2 { line-height: 1.45; }
+}
+@media (max-width: 500px) {
+  .workflow { grid-template-columns: 1fr; }
+  .workflow p { max-width: none; }
+  .connection-panel { padding: 24px; }
+}
