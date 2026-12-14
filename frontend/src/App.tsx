@@ -1,114 +1,149 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
+import { api, ApiError } from './api'
+import type { Session } from './api'
+import Users from './Users'
 
-type Connection = 'checking' | 'connected' | 'database-offline' | 'api-offline'
+function SignIn({ onSignIn }: { onSignIn: (session: Session) => void }) {
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
 
-const connectionText: Record<Connection, { title: string; detail: string }> = {
-  checking: {
-    title: 'Checking your local setup',
-    detail: 'Connecting to the application and database.',
-  },
-  connected: {
-    title: 'Your local setup is connected',
-    detail: 'The application can reach the API and MongoDB.',
-  },
-  'database-offline': {
-    title: 'The database is unavailable',
-    detail: 'The API is responding. Start MongoDB, then check again.',
-  },
-  'api-offline': {
-    title: 'The application cannot reach the API',
-    detail: 'Start the Python backend, then check again.',
-  },
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      const session = await api<Session>('/auth/login', {
+        method: 'POST', body: JSON.stringify({ username, password }),
+      })
+      setPassword('')
+      onSignIn(session)
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not sign in.')
+      setPassword('')
+    } finally { setBusy(false) }
+  }
+
+  return (
+    <section className="sign-in" aria-labelledby="sign-in-title">
+      <h1 id="sign-in-title">Sign in</h1>
+      <p className="muted">Use the account provided by your administrator.</p>
+      <form onSubmit={(event) => void submit(event)}>
+        <label htmlFor="username">Username</label>
+        <input id="username" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false}
+          required maxLength={32} value={username} onChange={(event) => setUsername(event.target.value)} />
+        <label htmlFor="password">Password</label>
+        <input id="password" name="password" type="password" autoComplete="current-password"
+          required maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} />
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="primary" type="submit" disabled={busy}>{busy ? 'Signing in...' : 'Sign in'}</button>
+      </form>
+    </section>
+  )
 }
 
 export default function App() {
-  const [connection, setConnection] = useState<Connection>('checking')
-  const [attempt, setAttempt] = useState(0)
+  const [session, setSession] = useState<Session | null>(null)
+  const sessionRef = useRef<Session | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [notice, setNotice] = useState('')
+  const [error, setError] = useState('')
+  const [signingOut, setSigningOut] = useState(false)
+  const [view, setView] = useState<'checklists' | 'users'>('checklists')
+
+  const updateSession = useCallback((value: Session | null) => {
+    sessionRef.current = value
+    setSession(value)
+  }, [])
+
+  const sessionEnded = useCallback(() => {
+    updateSession(null)
+    setNotice('Your session has ended. Please sign in again.')
+    setError('')
+  }, [updateSession])
 
   useEffect(() => {
-    const controller = new AbortController()
     let active = true
-    const timeout = window.setTimeout(() => controller.abort(), 5000)
-    setConnection('checking')
-
-    async function checkConnection() {
+    let checking = false
+    async function refresh() {
+      if (checking) return
+      checking = true
       try {
-        const response = await fetch('/api/health', { signal: controller.signal })
-        const body: unknown = await response.json()
-        let next: Connection = 'api-offline'
-        if (typeof body === 'object' && body !== null && 'status' in body && 'database' in body) {
-          if (response.ok && body.status === 'healthy' && body.database === 'connected') {
-            next = 'connected'
-          } else if (response.status === 503 && body.status === 'degraded' && body.database === 'disconnected') {
-            next = 'database-offline'
-          }
+        const current = await api<Session>('/auth/me')
+        if (active) { updateSession(current); setError('') }
+      } catch (error) {
+        if (active) {
+          if (error instanceof ApiError && error.status === 401) {
+            if (sessionRef.current) sessionEnded()
+            else updateSession(null)
+          } else setError('Could not check your session. Please try again.')
         }
-        if (active) setConnection(next)
-      } catch {
-        if (active) setConnection('api-offline')
       } finally {
-        window.clearTimeout(timeout)
+        checking = false
+        if (active) setLoading(false)
       }
     }
-
-    void checkConnection()
+    void refresh()
+    const onFocus = () => { void refresh() }
+    const onVisibility = () => { if (!document.hidden) void refresh() }
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onVisibility)
+    const timer = window.setInterval(() => { if (!document.hidden && sessionRef.current) void refresh() }, 30000)
     return () => {
       active = false
-      window.clearTimeout(timeout)
-      controller.abort()
+      window.clearInterval(timer)
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onVisibility)
     }
-  }, [attempt])
+  }, [updateSession, sessionEnded])
 
-  const status = connectionText[connection]
+  function signedIn(value: Session) {
+    updateSession(value)
+    setView(value.user.role === 'admin' ? 'users' : 'checklists')
+    setNotice('')
+    setError('')
+  }
+
+  async function signOut() {
+    if (!session) return
+    setSigningOut(true)
+    setError('')
+    try {
+      await api<void>('/auth/logout', { method: 'POST' }, session.csrf_token)
+      updateSession(null)
+      setNotice('You have signed out.')
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) sessionEnded()
+      else setError(error instanceof Error ? error.message : 'Could not sign out. Try again.')
+    } finally { setSigningOut(false) }
+  }
 
   return (
-    <div className="page">
-      <header className="site-header">
-        <a className="brand" href="/" aria-label="BeforeSubmit home">
-          <span className="brand-mark" aria-hidden="true">✓</span>
-          BeforeSubmit
-        </a>
-        <span className="environment-label">Local development</span>
+    <div className="shell">
+      <header className="header">
+        <a className="wordmark" href="/">BeforeSubmit</a>
+        {session && <div className="account"><span>{session.user.username}</span>
+          <button className="text-button" type="button" disabled={signingOut} onClick={() => void signOut()}>
+            {signingOut ? 'Signing out...' : 'Sign out'}
+          </button></div>}
       </header>
-
       <main>
-        <section className="intro" aria-labelledby="page-title">
-          <p className="eyebrow">A little clarity before the deadline</p>
-          <h1 id="page-title">Catch the small things<br />before you submit.</h1>
-          <p className="intro-copy">
-            Turn assignment instructions into a clear checklist, with the original
-            requirements close at hand. Review it once. Come back when you need it.
-          </p>
-        </section>
-
-        <section className="connection-panel" aria-labelledby="connection-heading">
-          <div className="panel-topline">
-            <span className="eyebrow">Phase 1 / Local foundation</span>
-            <span className={`status-dot ${connection}`} aria-hidden="true" />
-          </div>
-          <div role="status" aria-live="polite" aria-atomic="true">
-            <h2 id="connection-heading">{status.title}</h2>
-            <p>{status.detail}</p>
-          </div>
-          <button
-            type="button"
-            disabled={connection === 'checking'}
-            onClick={() => setAttempt((value) => value + 1)}
-          >
-            {connection === 'checking' ? 'Checking…' : 'Check connection again'}
-          </button>
-          <p className="development-note">
-            This is the foundation screen. Accounts and checklist creation are coming in later phases.
-          </p>
-        </section>
-
-        <section className="workflow" aria-label="Planned checklist workflow">
-          <article><span className="step-number">01</span><h2>Bring the instructions</h2><p>Start with the assignment brief, with personal details removed.</p></article>
-          <article><span className="step-number">02</span><h2>Review the requirements</h2><p>Check each suggested item against its supporting passage.</p></article>
-          <article><span className="step-number">03</span><h2>Return with confidence</h2><p>Save your checklist and keep track of what still needs attention.</p></article>
-        </section>
+        {error && <p className="banner error" role="alert">{error}</p>}
+        {notice && !session && <p className="banner" role="status">{notice}</p>}
+        {loading ? <p className="loading" role="status">Loading...</p> : !session ? <SignIn onSignIn={signedIn} /> : <>
+          {session.user.role === 'admin' && <nav className="tabs" aria-label="Workspace">
+            <button type="button" aria-current={view === 'checklists' ? 'page' : undefined} onClick={() => setView('checklists')}>Checklists</button>
+            <button type="button" aria-current={view === 'users' ? 'page' : undefined} onClick={() => setView('users')}>Users</button>
+          </nav>}
+          {session.user.role === 'admin' && view === 'users' ? <Users session={session} onSessionEnded={sessionEnded} /> :
+            <section className="workspace" aria-labelledby="checklists-title">
+              <h1 id="checklists-title">Checklists</h1>
+              <div className="empty-state"><h2>No checklists yet</h2><p className="muted">Your saved checklists will appear here.</p></div>
+            </section>}
+        </>}
       </main>
-      <footer>BeforeSubmit <span aria-hidden="true">/</span> One requirement at a time.</footer>
     </div>
   )
 }

@@ -60,3 +60,13 @@ Phase 1 does not implement user accounts, saved checklists, model inference, or 
 - Added integration tests against disposable MongoDB databases and real API processes.
 
 The first full run passed 11 tests (8 account tests and 3 foundation tests). Tests cover the one-time command, password hashing, regular-user restrictions, role injection, duplicate usernames, logout token replay, expiry, restart persistence, CSRF/origin enforcement, login limiting, and deletion revocation. The disposable databases are removed after each test. No real administrator password has been created or committed.
+
+### Batch 2: sign-in and account management screens
+
+- Replaced the promotional foundation screen with a plain sign-in form and a compact signed-in workspace.
+- Added an administrator-only Users view with account creation, a user list, and explicit deletion confirmation.
+- Added logout and session restoration without storing passwords or session credentials in browser storage.
+- Recheck account access on focus, visibility changes, and a 30-second visible-tab interval; an expired or deleted session returns to sign-in.
+- Added five component interaction tests for the account workflow. All five passed, and TypeScript plus the production build passed.
+
+Visual browser verification and consolidated Phase 2 documentation follow in the final batch. Component tests are not reported as a real-browser visual review.
