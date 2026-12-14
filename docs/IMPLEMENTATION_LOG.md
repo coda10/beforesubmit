@@ -81,3 +81,7 @@ Visual browser verification and consolidated Phase 2 documentation follow in the
 - Final automated results: 12 backend integration tests, 6 frontend interaction tests, and the TypeScript/production build all passed.
 
 Browser-tab automation remained unavailable, and the desktop screenshot did not match the selected browser window. This is recorded as a visual-verification limitation, not a passed browser test. The user must choose their own real administrator credentials with the interactive command; tests used only disposable accounts and databases.
+
+### Manual verification follow-up
+
+On December 14, 2026, the user confirmed initial administrator creation, administrator login, regular-account creation, and regular-user login. After being given the logout/refresh and deleted-account session/login checks, the user reported that the workflow worked well. Recorded this as user-reported browser verification in `PHASE_2_VERIFICATION.md`, without recording any usernames or passwords. Phase 2 is complete locally; Phase 3 remains the next implementation phase.

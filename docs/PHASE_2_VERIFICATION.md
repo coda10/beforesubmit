@@ -37,7 +37,18 @@ Verified locally on December 14, 2026. No AWS deployment or model requests are i
 
 Account tests generate passwords in memory and use disposable `beforesubmit_test_<random-id>` databases. These are removed after each test. No production/local-user credentials are written into source files or test logs.
 
-Direct browser-tab automation was unavailable. A desktop preview exposed the sign-in screen, but the returned screenshot did not match the selected browser window, so it is not treated as a full visual or end-to-end browser verification. Component interaction tests and real API integration tests passed; the manual walkthrough below remains to be performed with the user's own administrator account.
+Direct browser-tab automation was unavailable. A desktop preview exposed the sign-in screen, but the returned screenshot did not match the selected browser window, so it is not treated as a full visual or end-to-end browser verification. Component interaction tests and real API integration tests passed. The user subsequently performed browser checks and reported success, as recorded below.
+
+## User-reported browser results
+
+On December 14, 2026, the user confirmed creating the administrator, signing in, creating a regular user, and signing in as that user. After receiving the follow-up access-check sequence, the user reported that it worked well:
+
+- The regular account has no Users control.
+- Signing out and refreshing requires signing in again.
+- Deleting the test user as administrator ends access through the existing regular-user session.
+- A fresh login using the deleted credentials fails.
+
+These results are user-reported manual verification, separate from the automated tests above. No account names or credentials are recorded here. The complete walkthrough below is retained for future retesting.
 
 ## Manual two-session walkthrough
 
