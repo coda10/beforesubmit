@@ -97,3 +97,13 @@ On December 14, 2026, the user confirmed initial administrator creation, adminis
 - Added seven checklist integration tests using disposable databases, including real regular-user save/reopen and API-restart persistence.
 
 All 19 backend integration tests passed. Checklist items are entered manually in this phase; no model extraction or simulated AI result is presented. The editor and user-facing workflow follow in the next batch.
+
+### Batch 2: checklist screens and editing workflow
+
+- Added personal checklist listing, pagination, and a new checklist form for pasted instructions.
+- Added requirement/source editing, adding/removing items, save/cancel, source display, and confirmed deletion.
+- Completion checkboxes save immediately; text edits use an explicit save button and dirty-state indicator.
+- Added warnings before discarding unsaved work and a reload action for conflicting revisions.
+- Added five checklist interaction tests and updated account tests for the live checklist workspace.
+
+All 11 frontend interaction tests passed, along with TypeScript and the production build. The first checklist test needed a role-specific query to distinguish the requirement textbox from its identically named region; this was a test query correction. Running-route checks and consolidated Phase 3 verification follow in the next batch.

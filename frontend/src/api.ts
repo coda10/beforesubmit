@@ -24,7 +24,8 @@ export async function api<T>(path: string, options: RequestInit = {}, csrf?: str
     try {
       const body = await response.json()
       if (typeof body.detail === 'string') message = body.detail
-      else if (response.status === 422) message = 'Check the username and password requirements.'
+      else if (response.status === 422) message = path.startsWith('/checklists')
+        ? 'Check the checklist fields and their length limits.' : 'Check the username and password requirements.'
     } catch { /* A proxy error may not contain JSON. */ }
     throw new ApiError(response.status, message)
   }

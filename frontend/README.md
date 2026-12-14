@@ -1,6 +1,6 @@
 # Frontend
 
-React, TypeScript, and Vite provide the frontend. The current screens support sign-in, sign-out, session restoration, and administrator management of regular user accounts. Checklist generation is not implemented yet.
+React, TypeScript, and Vite provide the frontend. Current screens support accounts, administrator user management, and manually prepared checklists. AI extraction is not implemented yet.
 
 ## Run locally
 
@@ -25,7 +25,10 @@ The build command checks TypeScript and creates `dist/`. `npm run preview` previ
 Current views:
 
 - Username/password login and logout.
-- An empty checklist workspace, ready for the next phase.
+- Personal checklist list with progress counts and pagination.
+- New checklist form for pasting assignment instructions.
+- Checklist editor for title, instructions, requirements, and supporting passages.
+- Checklist view with expandable passages and completion checkboxes that save immediately.
 - Administrator controls to create and delete regular accounts.
 
 Database credentials and private model access belong on the Python server, never in frontend environment variables or source.
@@ -33,3 +36,7 @@ Database credentials and private model access belong on the Python server, never
 Sessions use HttpOnly cookies. The frontend holds the user and CSRF token in memory and restores them through `/api/auth/me`; it does not put passwords or session credentials in localStorage. It rechecks access on window focus, when the tab becomes visible, and every 30 seconds while visible and signed in. The server denies a deleted account immediately on its next protected request.
 
 Tests use mocked HTTP responses to exercise login, wrong credentials, logout, role-specific screens, user creation/deletion confirmation, and session revocation. Backend integration tests separately exercise real account permissions and persistence against MongoDB.
+
+Checklist text edits require **Save checklist**. Completion checkboxes save progress immediately and show a saved status. Unsaved drafts prompt before leaving, signing out, or changing the admin workspace tab. Supporting passages are checked against the supplied instructions by the server. Conflicting edits from another tab require reloading rather than silently overwriting saved progress. Checklist deletion requires explicit confirmation.
+
+Checklist interaction tests cover create/edit/save/reopen, progress saving, rejected passages, revision conflicts, unsaved changes, and deletion confirmation. The current item entry is manual; the UI does not present a simulated model result.

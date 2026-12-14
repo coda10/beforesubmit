@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { api, ApiError } from './api'
 import type { Session } from './api'
 import Users from './Users'
+import Checklists from './Checklists'
 
 function SignIn({ onSignIn }: { onSignIn: (session: Session) => void }) {
   const [username, setUsername] = useState('')
@@ -48,6 +49,20 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const sessionRef = useRef<Session | null>(null)
   const sessionRevision = useRef(0)
+  const dirtyRef = useRef(false)
+  const dirtyChanged = useCallback((dirty: boolean) => { dirtyRef.current = dirty }, [])
+
+  function confirmLeave() {
+    return !dirtyRef.current || window.confirm('Discard unsaved changes?')
+  }
+
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => {
+      if (dirtyRef.current) { event.preventDefault(); event.returnValue = '' }
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [])
   const [loading, setLoading] = useState(true)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -110,7 +125,7 @@ export default function App() {
   }
 
   async function signOut() {
-    if (!session) return
+    if (!session || !confirmLeave()) return
     setSigningOut(true)
     setError('')
     try {
@@ -126,7 +141,7 @@ export default function App() {
   return (
     <div className="shell">
       <header className="header">
-        <a className="wordmark" href="/">BeforeSubmit</a>
+        <a className="wordmark" href="/" onClick={(event) => { if (!confirmLeave()) event.preventDefault() }}>BeforeSubmit</a>
         {session && <div className="account"><span>{session.user.username}</span>
           <button className="text-button" type="button" disabled={signingOut} onClick={() => void signOut()}>
             {signingOut ? 'Signing out...' : 'Sign out'}
@@ -137,14 +152,11 @@ export default function App() {
         {notice && !session && <p className="banner" role="status">{notice}</p>}
         {loading ? <p className="loading" role="status">Loading...</p> : !session ? <SignIn onSignIn={signedIn} /> : <>
           {session.user.role === 'admin' && <nav className="tabs" aria-label="Workspace">
-            <button type="button" aria-current={view === 'checklists' ? 'page' : undefined} onClick={() => setView('checklists')}>Checklists</button>
-            <button type="button" aria-current={view === 'users' ? 'page' : undefined} onClick={() => setView('users')}>Users</button>
+            <button type="button" aria-current={view === 'checklists' ? 'page' : undefined} onClick={() => { if (view === 'checklists' || confirmLeave()) setView('checklists') }}>Checklists</button>
+            <button type="button" aria-current={view === 'users' ? 'page' : undefined} onClick={() => { if (view === 'users' || confirmLeave()) setView('users') }}>Users</button>
           </nav>}
           {session.user.role === 'admin' && view === 'users' ? <Users session={session} onSessionEnded={sessionEnded} /> :
-            <section className="workspace" aria-labelledby="checklists-title">
-              <h1 id="checklists-title">Checklists</h1>
-              <div className="empty-state"><h2>No checklists yet</h2><p className="muted">Your saved checklists will appear here.</p></div>
-            </section>}
+            <Checklists key={session.user.id} csrf={session.csrf_token} onSessionEnded={sessionEnded} onDirtyChange={dirtyChanged} />}
         </>}
       </main>
     </div>

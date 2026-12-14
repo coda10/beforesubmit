@@ -8,7 +8,7 @@ const student = { user: { id: 'student-id', username: 'student', role: 'user' },
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
 test('signs in and sends credentials without storing them in the browser', async () => {
-  const fetch = vi.fn(async (url: string) => url.endsWith('/auth/me')
+  const fetch = vi.fn(async (url: string) => url.endsWith('/checklists') ? json({ checklists: [], next_offset: null }) : url.endsWith('/auth/me')
     ? json({ detail: 'Please sign in.' }, 401) : json(student))
   vi.stubGlobal('fetch', fetch)
   render(<App />)
@@ -22,7 +22,7 @@ test('signs in and sends credentials without storing them in the browser', async
 })
 
 test('regular users have no account management controls and can sign out', async () => {
-  vi.stubGlobal('fetch', vi.fn(async (url: string) => url.endsWith('/auth/logout')
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => url.endsWith('/checklists') ? json({ checklists: [], next_offset: null }) : url.endsWith('/auth/logout')
     ? new Response(null, { status: 204 }) : json(student)))
   render(<App />)
   expect(await screen.findByRole('heading', { name: 'Checklists' })).toBeInTheDocument()
@@ -34,6 +34,7 @@ test('regular users have no account management controls and can sign out', async
 
 test('administrator creates a user and confirms deletion', async () => {
   const fetch = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url.endsWith('/checklists')) return json({ checklists: [], next_offset: null })
     if (url.endsWith('/auth/me')) return json(admin)
     if (options?.method === 'POST') return json(student.user, 201)
     if (options?.method === 'DELETE') return new Response(null, { status: 204 })
@@ -58,7 +59,7 @@ test('administrator creates a user and confirms deletion', async () => {
 
 test('an account deleted in another session is signed out on focus', async () => {
   let deleted = false
-  vi.stubGlobal('fetch', vi.fn(async () => deleted ? json({ detail: 'Please sign in.' }, 401) : json(student)))
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => url.endsWith('/checklists') ? json({ checklists: [], next_offset: null }) : deleted ? json({ detail: 'Please sign in.' }, 401) : json(student)))
   render(<App />)
   await screen.findByRole('heading', { name: 'Checklists' })
   deleted = true
@@ -81,6 +82,7 @@ test('a delayed session check cannot restore the workspace after logout', async 
   let checks = 0
   let completeCheck!: (response: Response) => void
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url.endsWith('/checklists')) return json({ checklists: [], next_offset: null })
     if (url.endsWith('/auth/logout')) return new Response(null, { status: 204 })
     if (checks++ === 0) return json(student)
     return new Promise<Response>((resolve) => { completeCheck = resolve })
