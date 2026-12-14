@@ -107,3 +107,14 @@ All 19 backend integration tests passed. Checklist items are entered manually in
 - Added five checklist interaction tests and updated account tests for the live checklist workspace.
 
 All 11 frontend interaction tests passed, along with TypeScript and the production build. The first checklist test needed a role-specific query to distinguish the requirement textbox from its identically named region; this was a test query correction. Running-route checks and consolidated Phase 3 verification follow in the next batch.
+
+### Batch 3: final verification and local walkthrough
+
+- Added owner-scoped pagination verification for 21 saved checklists across two pages.
+- Added a frontend regression test confirming that cancelling logout preserves an unsaved checklist draft.
+- Recorded current usage, source-validation behavior, revision conflicts, and a manual walkthrough in `PHASE_3_VERIFICATION.md`.
+- Updated the README and local development instructions to reflect the implemented checklist workflow and the remaining manual extraction boundary.
+- Final results: 20 backend integration tests, 12 frontend interaction tests, and TypeScript/production build passed.
+- The running API initially still served old routes despite its reload watcher. Restarted only the identified project process and its Python children, then verified the new checklist routes were registered, anonymous GET/POST through the React proxy returned HTTP 401, and MongoDB health returned HTTP 200.
+
+The API is running locally with the new routes. Tests used disposable databases; the running-route checks did not create or read real user checklists. User browser verification of Phase 3 remains pending. No model extraction, vLLM, or AWS resources were added.

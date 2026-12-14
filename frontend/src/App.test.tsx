@@ -96,3 +96,22 @@ test('a delayed session check cannot restore the workspace after logout', async 
   expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: 'Checklists' })).not.toBeInTheDocument()
 })
+
+test('unsaved checklist instructions are not discarded when logout is cancelled', async () => {
+  const fetch = vi.fn(async (url: string) => {
+    if (url.endsWith('/checklists')) return json({ checklists: [], next_offset: null })
+    if (url.endsWith('/auth/logout')) return new Response(null, { status: 204 })
+    return json(student)
+  })
+  vi.stubGlobal('fetch', fetch)
+  render(<App />)
+  await userEvent.click(await screen.findByRole('button', { name: 'New checklist' }))
+  await userEvent.type(screen.getByLabelText('Title'), 'Unfinished assignment')
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+  expect(screen.getByLabelText('Title')).toHaveValue('Unfinished assignment')
+  expect(fetch.mock.calls.some(([url]) => url.endsWith('/auth/logout'))).toBe(false)
+  confirm.mockReturnValue(true)
+  await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+  expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+})

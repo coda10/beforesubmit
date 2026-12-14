@@ -134,3 +134,20 @@ class ChecklistTests(AccountFixture):
             self.assertEqual(alice.get("/api/checklists").status_code, 401)
             self.assertEqual(self.database.checklists.count_documents({"owner_id": ObjectId(owner["_id"])}), 0)
             self.assertEqual(alice.post("/api/auth/login", json={"username": "alice", "password": self.password}).status_code, 401)
+
+    def test_list_pagination_preserves_owner_scope(self):
+        with self.users() as (_, alice, brenda):
+            created_ids = set()
+            for index in range(21):
+                response = alice.post("/api/checklists", json={**CONTENT, "title": f"Assignment {index:02d}", "items": []})
+                self.assertEqual(response.status_code, 201)
+                created_ids.add(response.json()["id"])
+            first = alice.get("/api/checklists").json()
+            self.assertEqual(len(first["checklists"]), 20)
+            self.assertEqual(first["next_offset"], 20)
+            second = alice.get("/api/checklists?offset=20").json()
+            self.assertEqual(len(second["checklists"]), 1)
+            self.assertIsNone(second["next_offset"])
+            self.assertEqual({item["id"] for item in first["checklists"] + second["checklists"]}, created_ids)
+            self.assertEqual(brenda.get("/api/checklists").json()["checklists"], [])
+            self.assertEqual(alice.get("/api/checklists?offset=-1").status_code, 422)

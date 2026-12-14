@@ -12,13 +12,13 @@ The first version will request assignment instructions only, without completed s
 
 ## Status
 
-Phases 1 and 2 are implemented locally: React/TypeScript frontend, FastAPI backend, MongoDB storage, an initial-administrator command, login/logout, and administrator management of regular users. Checklist generation, saved user work, vLLM, and AWS deployment are not implemented yet.
+Phases 1-3 are implemented locally: React/TypeScript frontend, FastAPI backend, MongoDB, accounts, administrator user management, and personal checklists. Users can paste instructions, manually add/edit requirements and supporting passages, save, check items off, and reopen their work. AI extraction, vLLM, and AWS deployment are not implemented yet.
 
 ## Architecture direction
 
-- **React frontend:** provides sign-in, sign-out, and administrator user management. Checklist views follow in the next phase.
-- **Python backend:** enforces authentication and administrator permissions. Checklist ownership and access to the model follow later.
-- **MongoDB:** stores accounts, password hashes, session-token hashes, and login-attempt counters locally. It will also store checklists and progress. Its later AWS deployment must remain private.
+- **React frontend:** provides sign-in, sign-out, administrator user management, and the personal checklist workflow.
+- **Python backend:** enforces authentication, administrator permissions, checklist ownership, source-passage validation, and revision-based updates. Model integration follows later.
+- **MongoDB:** stores accounts, password hashes, session-token hashes, login-attempt counters, checklists, and completion progress locally. Its later AWS deployment must remain private.
 - **Private vLLM server on AWS:** serves an open-weight model through an OpenAI-compatible endpoint.
 
 For local development, the browser reaches Vite on `127.0.0.1:5173`, which proxies `/api` to FastAPI on `127.0.0.1:8000`; FastAPI connects to MongoDB on `127.0.0.1:27017`. The later cloud application will provide cross-device access without requiring students to run the model or database themselves. AWS configuration and vLLM feasibility on the allowed hardware remain pending.
@@ -27,10 +27,10 @@ For local development, the browser reaches Vite on `127.0.0.1:5173`, which proxi
 
 ```text
 frontend/               React, TypeScript, and Vite
-  src/                  Account screens, styles, and interaction tests
+  src/                  Account and checklist screens, styles, interaction tests
 backend/                FastAPI and MongoDB configuration
-  app/                  API, accounts, sessions, setup command, configuration
-  tests/                Foundation and account integration checks
+  app/                  API, accounts, sessions, checklists, setup, configuration
+  tests/                Foundation, account, and checklist integration checks
 deployment/             AWS and private vLLM deployment notes
 docs/                   Project discussion and documentation
 environment.yml         Local Python and Node.js environment definition
@@ -73,6 +73,14 @@ Enter your chosen username, password, and password confirmation at the prompts. 
 
 See [Phase 2 verification](docs/PHASE_2_VERIFICATION.md) for recorded results and a manual two-session walkthrough.
 
+## Use checklists
+
+Sign in and choose **New checklist** (administrators can switch to the **Checklists** tab). Enter a title and paste non-sensitive assignment instructions. Create the checklist, then add each requirement and copy its supporting passage from the instructions. Choose **Save checklist** when finished editing.
+
+Completion checkboxes save immediately. Return to the checklist list to reopen saved work and progress. Only the owner can access a checklist; administrator status does not grant access to another user's work. A conflicting save from another tab requires reloading rather than overwriting newer changes.
+
+See [Phase 3 verification](docs/PHASE_3_VERIFICATION.md) for test results and a short walkthrough. Requirement extraction remains manual until the real model integration in Phase 4; no AI result is simulated.
+
 ## Development
 
 Implement and verify the project in meaningful increments, committing and pushing each completed step. Keep secrets, local environments, generated dependencies, and runtime data out of Git.
@@ -81,4 +89,4 @@ See [the discussion record](docs/PROJECT_DISCUSSION.md) for product scope, cours
 
 ## AI use
 
-OpenAI Codex has assisted with reviewing the assignment, researching and discussing the product idea, documenting the project, creating the development environment, implementing the local React/FastAPI/MongoDB foundation and account workflow, and preparing tests, fixes, and incremental commits. This disclosure will be updated as implementation progresses.
+OpenAI Codex has assisted with reviewing the assignment, researching and discussing the product idea, documenting the project, creating the development environment, implementing the local React/FastAPI/MongoDB foundation, accounts, and checklist workflow, and preparing tests, fixes, and incremental commits. This disclosure will be updated as implementation progresses.
