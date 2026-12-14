@@ -47,6 +47,7 @@ function SignIn({ onSignIn }: { onSignIn: (session: Session) => void }) {
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const sessionRef = useRef<Session | null>(null)
+  const sessionRevision = useRef(0)
   const [loading, setLoading] = useState(true)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -54,6 +55,7 @@ export default function App() {
   const [view, setView] = useState<'checklists' | 'users'>('checklists')
 
   const updateSession = useCallback((value: Session | null) => {
+    sessionRevision.current += 1
     sessionRef.current = value
     setSession(value)
   }, [])
@@ -70,11 +72,12 @@ export default function App() {
     async function refresh() {
       if (checking) return
       checking = true
+      const revision = sessionRevision.current
       try {
         const current = await api<Session>('/auth/me')
-        if (active) { updateSession(current); setError('') }
+        if (active && revision === sessionRevision.current) { updateSession(current); setError('') }
       } catch (error) {
-        if (active) {
+        if (active && revision === sessionRevision.current) {
           if (error instanceof ApiError && error.status === 401) {
             if (sessionRef.current) sessionEnded()
             else updateSession(null)

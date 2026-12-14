@@ -39,7 +39,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.middleware("http")
     async def browser_request_guard(request: Request, call_next):
         if request.url.path.startswith(("/api/auth/", "/api/admin/")) and not request.app.state.accounts_ready:
-            return JSONResponse(status_code=503, content={"detail": "Accounts unavailable. Check MongoDB and restart the API."})
+            return JSONResponse(status_code=503, content={"detail": "Accounts are temporarily unavailable. Please try again later."})
         if request.url.path.startswith("/api/") and request.method not in {"GET", "HEAD", "OPTIONS"}:
             origin = request.headers.get("origin")
             if (origin and origin not in settings.allowed_origins) or request.headers.get("sec-fetch-site") == "cross-site":

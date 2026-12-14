@@ -35,7 +35,7 @@ def current_session(request: Request) -> dict:
         raise HTTPException(401, "Please sign in.")
     if request.method not in {"GET", "HEAD", "OPTIONS"}:
         csrf = request.headers.get("x-csrf-token", "")
-        if not secrets.compare_digest(csrf, session["csrf_token"]):
+        if not secrets.compare_digest(csrf.encode(), session["csrf_token"].encode()):
             raise HTTPException(403, "Refresh the page and try again.")
     return {"user": user, "session": session}
 

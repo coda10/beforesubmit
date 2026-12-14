@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import App from './App'
@@ -74,5 +74,23 @@ test('incorrect credentials show an inline error without exposing a workspace', 
   await userEvent.type(screen.getByLabelText('Password'), 'wrong-password')
   await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Incorrect username or password.')
+  expect(screen.queryByRole('heading', { name: 'Checklists' })).not.toBeInTheDocument()
+})
+
+test('a delayed session check cannot restore the workspace after logout', async () => {
+  let checks = 0
+  let completeCheck!: (response: Response) => void
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url.endsWith('/auth/logout')) return new Response(null, { status: 204 })
+    if (checks++ === 0) return json(student)
+    return new Promise<Response>((resolve) => { completeCheck = resolve })
+  }))
+  render(<App />)
+  await screen.findByRole('heading', { name: 'Checklists' })
+  fireEvent.focus(window)
+  await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+  await screen.findByRole('heading', { name: 'Sign in' })
+  await act(async () => { completeCheck(json(student)) })
+  expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: 'Checklists' })).not.toBeInTheDocument()
 })

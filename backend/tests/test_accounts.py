@@ -10,6 +10,7 @@ from uuid import uuid4
 
 import httpx
 from bson import ObjectId
+from pymongo.errors import DuplicateKeyError
 
 from test_foundation import running_api
 from app.accounts import password_hash
@@ -78,10 +79,14 @@ class AccountTests(unittest.TestCase):
                 self.assertEqual(student.get("/api/admin/users").status_code, 403)
                 self.assertEqual(student.delete(f"/api/admin/users/{student_id}").status_code, 403)
                 self.assertIsNone(self.database.users.find_one({"username": "intruder"}))
+                stale_session = self.database.sessions.find_one({"_id": token_hash(student.cookies.get(COOKIE))})
                 self.assertEqual(admin.delete(f"/api/admin/users/{student_id}").status_code, 204)
+                self.assertEqual(self.database.sessions.count_documents({"user_id": ObjectId(student_id)}), 0)
+                # Even a surviving or concurrently inserted old session cannot
+                # authenticate once its associated account no longer exists.
+                self.database.sessions.insert_one(stale_session)
                 self.assertEqual(student.get("/api/auth/me").status_code, 401)
                 self.assertEqual(student.post("/api/auth/login", json={"username": "student", "password": self.password}).status_code, 401)
-                self.assertEqual(self.database.sessions.count_documents({"user_id": ObjectId(student_id)}), 0)
             admin_id = admin.get("/api/auth/me").json()["user"]["id"]
             self.assertEqual(admin.delete(f"/api/admin/users/{admin_id}").status_code, 404)
 
@@ -141,3 +146,11 @@ class AccountTests(unittest.TestCase):
             self.assertEqual(response.json()["detail"], "Incorrect username or password.")
             self.database.login_attempts.update_many({}, {"$set": {"count": 10}})
             self.assertEqual(client.post("/api/auth/login", json={"username": "missing", "password": self.password}).status_code, 429)
+
+    def test_database_index_prevents_another_administrator(self):
+        existing = self.database.users.find_one({"role": "admin"})
+        existing.pop("_id")
+        existing["username"] = "second-owner"
+        with self.assertRaises(DuplicateKeyError):
+            self.database.users.insert_one(existing)
+        self.assertEqual(self.database.users.count_documents({"role": "admin"}), 1)

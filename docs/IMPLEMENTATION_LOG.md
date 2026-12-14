@@ -70,3 +70,14 @@ The first full run passed 11 tests (8 account tests and 3 foundation tests). Tes
 - Added five component interaction tests for the account workflow. All five passed, and TypeScript plus the production build passed.
 
 Visual browser verification and consolidated Phase 2 documentation follow in the final batch. Component tests are not reported as a real-browser visual review.
+
+### Batch 3: final access checks and documentation
+
+- Added a regression check so a delayed session lookup cannot restore the workspace after logout.
+- Prevented failed user-list loads from displaying a misleading empty list.
+- Strengthened deletion verification with an intentionally restored orphaned session, and verified the single-admin unique index directly.
+- Restarted the local API with the Phase 2 routes and confirmed anonymous session lookup through the frontend proxy returns HTTP 401.
+- Recorded setup instructions, the manual two-session walkthrough, security behavior, and test evidence in `PHASE_2_VERIFICATION.md`.
+- Final automated results: 12 backend integration tests, 6 frontend interaction tests, and the TypeScript/production build all passed.
+
+Browser-tab automation remained unavailable, and the desktop screenshot did not match the selected browser window. This is recorded as a visual-verification limitation, not a passed browser test. The user must choose their own real administrator credentials with the interactive command; tests used only disposable accounts and databases.

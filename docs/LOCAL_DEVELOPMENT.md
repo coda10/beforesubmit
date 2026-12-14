@@ -1,6 +1,6 @@
 # Local development
 
-Phase 1 runs entirely on this computer. No AWS resources or model server are needed yet.
+The current application runs entirely on this computer. Phases 1 and 2 cover the foundation and accounts. No AWS resources or model server are needed yet.
 
 ## Prerequisites
 
@@ -48,23 +48,38 @@ conda activate beforesubmit
 npm --prefix frontend run dev
 ```
 
-Open `http://127.0.0.1:5173`. The connection panel checks `/api/health` through Vite's development proxy. The server reports whether MongoDB responds. Browser requests do not contain MongoDB credentials.
+Open `http://127.0.0.1:5173`. The app shows sign-in or restores an existing valid session. Vite proxies `/api` to the backend; browser requests do not contain MongoDB credentials.
 
 Ports are fixed: if 8000 or 5173 is already occupied, stop the previous project process or resolve the conflict before starting another copy.
 
-## Verify the foundation
+## Create the initial administrator
+
+In an activated terminal at the repository root:
+
+```powershell
+Push-Location backend
+python -m app.cli create-admin
+Pop-Location
+```
+
+Choose a username and a password at the interactive prompts. Passwords are hidden and are not passed through shell arguments. The command refuses to create another administrator if one already exists. Sign in through the browser, open **Users**, and create a regular account. Usernames are case-insensitive and passwords must contain 10-128 characters. No email address is needed.
+
+Use a separate browser profile or private window for the regular account so it does not share the administrator's session. See [the Phase 2 walkthrough](PHASE_2_VERIFICATION.md) for the access checks.
+
+## Verify the application
 
 From the repository root in a third activated terminal:
 
 ```powershell
 python -m unittest discover -s backend/tests -v
+npm --prefix frontend run test
 npm --prefix frontend run build
 git diff --check
 ```
 
-The backend integration checks start and stop their own API processes on temporary loopback ports. They verify a real MongoDB connection, a controlled database-outage response, and persistence of a temporary MongoDB record across an API process restart. The outage test does not stop the existing MongoDB service. The persistence test deletes only its own uniquely identified record afterward; an empty `_foundation_checks` collection may remain.
+The backend integration checks start and stop their own API processes on temporary loopback ports. They verify MongoDB health, an outage response, persistence across an API process restart, administrator setup, login/logout, permissions, CSRF/origin checks, and deleted-account revocation. Account tests create disposable databases named `beforesubmit_test_<random-id>` and remove only those databases afterward. They do not alter real accounts.
 
-This verifies the storage foundation, not saving actual user checklists or account security. Those arrive in later phases.
+The foundation persistence test removes only its uniquely identified temporary record; an empty `_foundation_checks` collection may remain. The outage test does not stop the shared MongoDB service. Frontend tests use simulated HTTP responses and real component interactions; backend tests exercise real processes and storage. User checklist persistence arrives in Phase 3.
 
 With both development servers running, also check:
 
@@ -72,9 +87,9 @@ With both development servers running, also check:
 Invoke-RestMethod http://127.0.0.1:5173/api/health
 ```
 
-Expected values are `status: healthy` and `database: connected`. In the browser, the panel should show **Your local setup is connected**. Use **Check connection again** to repeat the request.
+Expected values are `status: healthy` and `database: connected`. This health route remains public for local diagnostics; account information requires a valid session.
 
-To manually check an unavailable API, stop only this project's backend with Ctrl+C and click the connection button; the panel should show an API connection problem. Restart the backend and check again. Do not stop a shared MongoDB service just to test an outage; the isolated integration test covers the API's database-outage response.
+If the backend is unavailable, account actions show a connection error. Restart the backend and retry. If MongoDB was unavailable when the API started, restart the API after restoring MongoDB so account indexes are initialized. Do not stop a shared MongoDB service just to test an outage; the isolated integration test covers it.
 
 ## Stop local development
 

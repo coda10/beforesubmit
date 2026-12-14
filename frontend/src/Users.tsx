@@ -6,6 +6,7 @@ import type { Session, User } from './api'
 export default function Users({ session, onSessionEnded }: { session: Session; onSessionEnded: () => void }) {
   const [users, setUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [creating, setCreating] = useState(false)
@@ -23,10 +24,11 @@ export default function Users({ session, onSessionEnded }: { session: Session; o
   useEffect(() => {
     let active = true
     setLoading(true)
+    setLoadFailed(false)
     setError('')
     void api<{ users: User[] }>('/admin/users').then((result) => {
       if (active) setUsers(result.users)
-    }).catch((error: unknown) => { if (active) showError(error) })
+    }).catch((error: unknown) => { if (active) { setLoadFailed(true); showError(error) } })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [attempt, showError])
@@ -86,7 +88,7 @@ export default function Users({ session, onSessionEnded }: { session: Session; o
         </section>
         <section className="user-list" aria-labelledby="existing-users-title">
           <div className="list-heading"><h2 id="existing-users-title">Existing users</h2><span className="count">{users.length}</span></div>
-          {loading ? <p className="muted" role="status">Loading users...</p> : users.length === 0 ? <p className="muted">No users yet.</p> :
+          {loading ? <p className="muted" role="status">Loading users...</p> : loadFailed ? <p className="muted">Could not load users.</p> : users.length === 0 ? <p className="muted">No users yet.</p> :
             <ul>{users.map((user) => <li key={user.id}>
               <div className="user-row"><span>{user.username}</span>
                 <button className="text-button danger" type="button" aria-label={`Delete ${user.username}`}
