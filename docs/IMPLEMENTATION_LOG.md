@@ -47,3 +47,16 @@ Results on December 14, 2026:
 The local backend and frontend were started on ports 8000 and 5173 for verification. Automated browser access was unavailable, so visual layout and clicking the connection retry control have not been verified in a browser. Those remain manual checks, not reported passes.
 
 Phase 1 does not implement user accounts, saved checklists, model inference, or AWS deployment. The temporary-record check proves the MongoDB storage foundation across an API restart, not the later authenticated saved-work workflow.
+
+## Phase 2: accounts and access
+
+### Batch 1: server-side accounts and sessions
+
+- Added the one-time interactive administrator setup command with Argon2 password hashing.
+- Added unique indexes for normalized usernames and the single administrator, plus expiration indexes for sessions and login-attempt windows.
+- Added login, session lookup, logout, and administrator-only regular-user listing, creation, and deletion.
+- Added hashed opaque session tokens in HttpOnly, SameSite=Strict cookies, CSRF checks, origin checks, and a basic failed-login limit.
+- Checked session expiry and account existence on every protected request; account deletion also removes its sessions.
+- Added integration tests against disposable MongoDB databases and real API processes.
+
+The first full run passed 11 tests (8 account tests and 3 foundation tests). Tests cover the one-time command, password hashing, regular-user restrictions, role injection, duplicate usernames, logout token replay, expiry, restart persistence, CSRF/origin enforcement, login limiting, and deletion revocation. The disposable databases are removed after each test. No real administrator password has been created or committed.
