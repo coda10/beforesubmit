@@ -26,7 +26,7 @@ function NewChecklist({ csrf, onSessionEnded, onDirtyChange, onCreated, onBack }
     try {
       const checklist = await api<Checklist>(useModel ? '/checklists/generate' : '/checklists', {
         method: 'POST', body: JSON.stringify(useModel ? { title, instructions } : { title, instructions, items: [] }),
-        signal: AbortSignal.timeout(useModel ? 125000 : 10000),
+        signal: AbortSignal.timeout(useModel ? 305000 : 10000),
       }, csrf)
       onDirtyChange(false)
       onCreated(checklist)

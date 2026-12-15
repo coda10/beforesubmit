@@ -1,0 +1,74 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ManageOnlyAssignmentStack",
+      "Effect": "Allow",
+      "Action": ["cloudformation:CreateStack", "cloudformation:UpdateStack", "cloudformation:DeleteStack", "cloudformation:DescribeStacks", "cloudformation:DescribeStackEvents", "cloudformation:DescribeStackResources", "cloudformation:ListStackResources", "cloudformation:GetTemplate"],
+      "Resource": "arn:aws:cloudformation:us-east-2:${aws:PrincipalAccount}:stack/beforesubmit-final/*"
+    },
+    {
+      "Sid": "ValidateAssignmentTemplate",
+      "Effect": "Allow",
+      "Action": "cloudformation:ValidateTemplate",
+      "Resource": "*",
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "us-east-2"}}
+    },
+    {
+      "Sid": "ReadRegionalInfrastructureMetadata",
+      "Effect": "Allow",
+      "Action": "ec2:Describe*",
+      "Resource": "*",
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "us-east-2"}}
+    },
+    {
+      "Sid": "CreateTaggedAssignmentInfrastructure",
+      "Effect": "Allow",
+      "Action": ["ec2:CreateVpc", "ec2:CreateSubnet", "ec2:CreateInternetGateway", "ec2:CreateRouteTable", "ec2:CreateSecurityGroup", "ec2:ImportKeyPair"],
+      "Resource": "*",
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "us-east-2", "aws:RequestTag/Project": "beforesubmit"}}
+    },
+    {
+      "Sid": "TagAssignmentResources",
+      "Effect": "Allow",
+      "Action": "ec2:CreateTags",
+      "Resource": "*",
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "us-east-2", "aws:RequestTag/Project": "beforesubmit"}}
+    },
+    {
+      "Sid": "LaunchAssignmentInstances",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": "arn:aws:ec2:us-east-2:${aws:PrincipalAccount}:instance/*",
+      "Condition": {"StringEquals": {"aws:RequestTag/Project": "beforesubmit", "ec2:InstanceType": ["t3.small", "m7i-flex.large"]}}
+    },
+    {
+      "Sid": "CreateAssignmentLaunchVolumes",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": "arn:aws:ec2:us-east-2:${aws:PrincipalAccount}:volume/*",
+      "Condition": {"StringEquals": {"aws:RequestTag/Project": "beforesubmit"}}
+    },
+    {
+      "Sid": "UseTaggedAssignmentNetworking",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": ["arn:aws:ec2:us-east-2:${aws:PrincipalAccount}:subnet/*", "arn:aws:ec2:us-east-2:${aws:PrincipalAccount}:security-group/*", "arn:aws:ec2:us-east-2:${aws:PrincipalAccount}:key-pair/*"],
+      "Condition": {"StringEquals": {"ec2:ResourceTag/Project": "beforesubmit"}}
+    },
+    {
+      "Sid": "UseImageAndCreateLaunchNetworkInterfaces",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": ["arn:aws:ec2:us-east-2::image/ami-*", "arn:aws:ec2:us-east-2:${aws:PrincipalAccount}:network-interface/*"],
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "us-east-2"}}
+    },
+    {
+      "Sid": "MaintainAndDeleteTaggedAssignmentResources",
+      "Effect": "Allow",
+      "Action": ["ec2:ModifyVpcAttribute", "ec2:ModifySubnetAttribute", "ec2:ModifyInstanceAttribute", "ec2:AttachInternetGateway", "ec2:DetachInternetGateway", "ec2:CreateRoute", "ec2:DeleteRoute", "ec2:AssociateRouteTable", "ec2:DisassociateRouteTable", "ec2:AuthorizeSecurityGroupIngress", "ec2:RevokeSecurityGroupIngress", "ec2:AuthorizeSecurityGroupEgress", "ec2:RevokeSecurityGroupEgress", "ec2:TerminateInstances", "ec2:StartInstances", "ec2:StopInstances", "ec2:RebootInstances", "ec2:DeleteVolume", "ec2:DeleteKeyPair", "ec2:DeleteSecurityGroup", "ec2:DeleteRouteTable", "ec2:DeleteSubnet", "ec2:DeleteInternetGateway", "ec2:DeleteVpc"],
+      "Resource": "*",
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "us-east-2", "ec2:ResourceTag/Project": "beforesubmit"}}
+    }
+  ]
+}

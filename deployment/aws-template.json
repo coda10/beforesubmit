@@ -1,0 +1,531 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "BeforeSubmit coursework: public proxy/egress, private API/MongoDB and private CPU vLLM. Delete stack only after marking.",
+  "Parameters": {
+    "ImageId": {
+      "Type": "AWS::EC2::Image::Id"
+    },
+    "AvailabilityZone": {
+      "Type": "AWS::EC2::AvailabilityZone::Name",
+      "Default": "us-east-2a"
+    },
+    "OperatorCidr": {
+      "Type": "String",
+      "AllowedPattern": "\\d+\\.\\d+\\.\\d+\\.\\d+/32"
+    },
+    "SshPublicKey": {
+      "Type": "String"
+    }
+  },
+  "Resources": {
+    "Vpc": {
+      "Type": "AWS::EC2::VPC",
+      "Properties": {
+        "CidrBlock": "10.74.0.0/16",
+        "EnableDnsSupport": true,
+        "EnableDnsHostnames": true,
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "beforesubmit"
+          },
+          {
+            "Key": "Name",
+            "Value": "beforesubmit-vpc"
+          }
+        ]
+      }
+    },
+    "Gateway": {
+      "Type": "AWS::EC2::InternetGateway",
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "beforesubmit"
+          },
+          {
+            "Key": "Name",
+            "Value": "beforesubmit-gateway"
+          }
+        ]
+      }
+    },
+    "GatewayAttachment": {
+      "Type": "AWS::EC2::VPCGatewayAttachment",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "InternetGatewayId": {
+          "Ref": "Gateway"
+        }
+      }
+    },
+    "PublicSubnet": {
+      "Type": "AWS::EC2::Subnet",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "CidrBlock": "10.74.1.0/24",
+        "AvailabilityZone": {
+          "Ref": "AvailabilityZone"
+        },
+        "MapPublicIpOnLaunch": true,
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "beforesubmit"
+          },
+          {
+            "Key": "Name",
+            "Value": "beforesubmit-public"
+          }
+        ]
+      }
+    },
+    "PublicRoutes": {
+      "Type": "AWS::EC2::RouteTable",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "beforesubmit"
+          },
+          {
+            "Key": "Name",
+            "Value": "beforesubmit-public-routes"
+          }
+        ]
+      }
+    },
+    "PublicAssociation": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Properties": {
+        "SubnetId": {
+          "Ref": "PublicSubnet"
+        },
+        "RouteTableId": {
+          "Ref": "PublicRoutes"
+        }
+      }
+    },
+    "PrivateSubnet": {
+      "Type": "AWS::EC2::Subnet",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "CidrBlock": "10.74.2.0/24",
+        "AvailabilityZone": {
+          "Ref": "AvailabilityZone"
+        },
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "beforesubmit"
+          },
+          {
+            "Key": "Name",
+            "Value": "beforesubmit-private"
+          }
+        ]
+      }
+    },
+    "PrivateRoutes": {
+      "Type": "AWS::EC2::RouteTable",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "beforesubmit"
+          },
+          {
+            "Key": "Name",
+            "Value": "beforesubmit-private-routes"
+          }
+        ]
+      }
+    },
+    "PrivateAssociation": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Properties": {
+        "SubnetId": {
+          "Ref": "PrivateSubnet"
+        },
+        "RouteTableId": {
+          "Ref": "PrivateRoutes"
+        }
+      }
+    },
+    "InternetRoute": {
+      "Type": "AWS::EC2::Route",
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "PublicRoutes"
+        },
+        "DestinationCidrBlock": "0.0.0.0/0",
+        "GatewayId": {
+          "Ref": "Gateway"
+        }
+      },
+      "DependsOn": "GatewayAttachment"
+    },
+    "DeploymentKey": {
+      "Type": "AWS::EC2::KeyPair",
+      "Properties": {
+        "KeyName": "beforesubmit-final",
+        "PublicKeyMaterial": {
+          "Ref": "SshPublicKey"
+        },
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "beforesubmit"
+          },
+          {
+            "Key": "Name",
+            "Value": "beforesubmit-ssh"
+          }
+        ]
+      }
+    },
+    "ProxyGroup": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Properties": {
+        "GroupDescription": "Assignment public HTTPS, restricted operator SSH, private egress relay",
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "beforesubmit"
+          },
+          {
+            "Key": "Name",
+            "Value": "beforesubmit-proxy"
+          }
+        ],
+        "SecurityGroupIngress": [
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 22,
+            "ToPort": 22,
+            "CidrIp": {
+              "Ref": "OperatorCidr"
+            }
+          },
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 80,
+            "ToPort": 80,
+            "CidrIp": "0.0.0.0/0"
+          },
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 443,
+            "ToPort": 443,
+            "CidrIp": "0.0.0.0/0"
+          }
+        ]
+      }
+    },
+    "AppGroup": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Properties": {
+        "GroupDescription": "Application access only through assignment proxy",
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "beforesubmit"
+          },
+          {
+            "Key": "Name",
+            "Value": "beforesubmit-app"
+          }
+        ],
+        "SecurityGroupIngress": [
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 22,
+            "ToPort": 22,
+            "SourceSecurityGroupId": {
+              "Ref": "ProxyGroup"
+            }
+          },
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 8000,
+            "ToPort": 8000,
+            "SourceSecurityGroupId": {
+              "Ref": "ProxyGroup"
+            }
+          }
+        ]
+      }
+    },
+    "ModelGroup": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Properties": {
+        "GroupDescription": "Model API only from app; SSH only through proxy",
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "beforesubmit"
+          },
+          {
+            "Key": "Name",
+            "Value": "beforesubmit-model"
+          }
+        ],
+        "SecurityGroupIngress": [
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 22,
+            "ToPort": 22,
+            "SourceSecurityGroupId": {
+              "Ref": "ProxyGroup"
+            }
+          },
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 8001,
+            "ToPort": 8001,
+            "SourceSecurityGroupId": {
+              "Ref": "AppGroup"
+            }
+          }
+        ]
+      }
+    },
+    "Proxy": {
+      "Type": "AWS::EC2::Instance",
+      "Properties": {
+        "ImageId": {
+          "Ref": "ImageId"
+        },
+        "InstanceType": "t3.small",
+        "KeyName": {
+          "Ref": "DeploymentKey"
+        },
+        "SubnetId": {
+          "Ref": "PublicSubnet"
+        },
+        "PrivateIpAddress": "10.74.1.10",
+        "SecurityGroupIds": [
+          {
+            "Ref": "ProxyGroup"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "beforesubmit"
+          },
+          {
+            "Key": "Name",
+            "Value": "beforesubmit-proxy"
+          }
+        ],
+        "PropagateTagsToVolumeOnCreation": true,
+        "MetadataOptions": {
+          "HttpTokens": "required",
+          "HttpEndpoint": "enabled"
+        },
+        "BlockDeviceMappings": [
+          {
+            "DeviceName": "/dev/sda1",
+            "Ebs": {
+              "VolumeSize": 12,
+              "VolumeType": "gp3",
+              "Encrypted": true,
+              "DeleteOnTermination": true
+            }
+          }
+        ],
+        "UserData": {
+          "Fn::Base64": "#!/bin/bash\nset -euxo pipefail\nexport DEBIAN_FRONTEND=noninteractive\nexport NEEDRESTART_MODE=a\nfor attempt in $(seq 1 90); do\n  if timeout 5 bash -c '</dev/tcp/archive.ubuntu.com/80'; then break; fi\n  sleep 5\ndone\napt-get -o Acquire::Retries=10 update\napt-get -o Acquire::Retries=10 install -y nginx certbot python3-certbot-nginx iptables\necho 'net.ipv4.ip_forward=1' > /etc/sysctl.d/99-beforesubmit.conf\nsysctl --system\ncat > /usr/local/sbin/beforesubmit-egress <<'SH'\n#!/bin/sh\niptables -t nat -C POSTROUTING -s 10.74.2.0/24 -j MASQUERADE 2>/dev/null || iptables -t nat -A POSTROUTING -s 10.74.2.0/24 -j MASQUERADE\niptables -C FORWARD -s 10.74.2.0/24 -j ACCEPT 2>/dev/null || iptables -A FORWARD -s 10.74.2.0/24 -j ACCEPT\niptables -C FORWARD -d 10.74.2.0/24 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT 2>/dev/null || iptables -A FORWARD -d 10.74.2.0/24 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\nSH\nchmod 755 /usr/local/sbin/beforesubmit-egress\ncat > /etc/systemd/system/beforesubmit-egress.service <<'UNIT'\n[Unit]\nAfter=network-online.target\nWants=network-online.target\n[Service]\nType=oneshot\nExecStart=/usr/local/sbin/beforesubmit-egress\nRemainAfterExit=yes\n[Install]\nWantedBy=multi-user.target\nUNIT\nsystemctl enable --now beforesubmit-egress nginx\ntouch /var/lib/beforesubmit-bootstrap-ready\n"
+        },
+        "SourceDestCheck": false
+      },
+      "DependsOn": "InternetRoute"
+    },
+    "App": {
+      "Type": "AWS::EC2::Instance",
+      "Properties": {
+        "ImageId": {
+          "Ref": "ImageId"
+        },
+        "InstanceType": "t3.small",
+        "KeyName": {
+          "Ref": "DeploymentKey"
+        },
+        "SubnetId": {
+          "Ref": "PrivateSubnet"
+        },
+        "PrivateIpAddress": "10.74.2.10",
+        "SecurityGroupIds": [
+          {
+            "Ref": "AppGroup"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "beforesubmit"
+          },
+          {
+            "Key": "Name",
+            "Value": "beforesubmit-app"
+          }
+        ],
+        "PropagateTagsToVolumeOnCreation": true,
+        "MetadataOptions": {
+          "HttpTokens": "required",
+          "HttpEndpoint": "enabled"
+        },
+        "BlockDeviceMappings": [
+          {
+            "DeviceName": "/dev/sda1",
+            "Ebs": {
+              "VolumeSize": 16,
+              "VolumeType": "gp3",
+              "Encrypted": true,
+              "DeleteOnTermination": true
+            }
+          }
+        ],
+        "UserData": {
+          "Fn::Base64": "#!/bin/bash\nset -euxo pipefail\nexport DEBIAN_FRONTEND=noninteractive\nexport NEEDRESTART_MODE=a\nfor attempt in $(seq 1 90); do\n  if timeout 5 bash -c '</dev/tcp/archive.ubuntu.com/80'; then break; fi\n  sleep 5\ndone\napt-get -o Acquire::Retries=10 update\napt-get -o Acquire::Retries=10 install -y python3-venv python3-pip docker.io curl\nsystemctl enable --now docker\ninstall -d -m 755 /opt/beforesubmit /var/lib/beforesubmit/mongo\ndocker run -d --name beforesubmit-mongo --restart unless-stopped -p 127.0.0.1:27017:27017 -v /var/lib/beforesubmit/mongo:/data/db mongo:8.0\npython3 -m venv /opt/beforesubmit/venv\ntouch /var/lib/beforesubmit-bootstrap-ready\n"
+        },
+        "SourceDestCheck": true
+      },
+      "DependsOn": "PrivateEgress"
+    },
+    "Model": {
+      "Type": "AWS::EC2::Instance",
+      "Properties": {
+        "ImageId": {
+          "Ref": "ImageId"
+        },
+        "InstanceType": "m7i-flex.large",
+        "KeyName": {
+          "Ref": "DeploymentKey"
+        },
+        "SubnetId": {
+          "Ref": "PrivateSubnet"
+        },
+        "PrivateIpAddress": "10.74.2.20",
+        "SecurityGroupIds": [
+          {
+            "Ref": "ModelGroup"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "beforesubmit"
+          },
+          {
+            "Key": "Name",
+            "Value": "beforesubmit-model"
+          }
+        ],
+        "PropagateTagsToVolumeOnCreation": true,
+        "MetadataOptions": {
+          "HttpTokens": "required",
+          "HttpEndpoint": "enabled"
+        },
+        "BlockDeviceMappings": [
+          {
+            "DeviceName": "/dev/sda1",
+            "Ebs": {
+              "VolumeSize": 40,
+              "VolumeType": "gp3",
+              "Encrypted": true,
+              "DeleteOnTermination": true
+            }
+          }
+        ],
+        "UserData": {
+          "Fn::Base64": "#!/bin/bash\nset -euxo pipefail\nexport DEBIAN_FRONTEND=noninteractive\nexport NEEDRESTART_MODE=a\nfor attempt in $(seq 1 90); do\n  if timeout 5 bash -c '</dev/tcp/archive.ubuntu.com/80'; then break; fi\n  sleep 5\ndone\napt-get -o Acquire::Retries=10 update\napt-get -o Acquire::Retries=10 install -y docker.io curl\nsystemctl enable --now docker\nfallocate -l 4G /swapfile\nchmod 600 /swapfile\nmkswap /swapfile\nswapon /swapfile\necho '/swapfile none swap sw 0 0' >> /etc/fstab\ninstall -d /var/lib/beforesubmit/model-cache\ndocker run -d --name beforesubmit-model --restart unless-stopped --shm-size=1g -p 8001:8001   -e VLLM_CPU_KVCACHE_SPACE=1 -e OMP_NUM_THREADS=2 -e VLLM_CPU_OMP_THREADS_BIND=auto   -e HF_HUB_DISABLE_TELEMETRY=1 -e VLLM_NO_USAGE_STATS=1 -e DO_NOT_TRACK=1   -v /var/lib/beforesubmit/model-cache:/root/.cache/huggingface   vllm/vllm-openai-cpu:v0.21.0-x86_64@sha256:eb680690f111f2b26316265716218f31ce0a0f83efdcac1821fc6caeed41baea   Qwen/Qwen2.5-1.5B-Instruct --revision 989aa7980e4cf806f80c7fef2b1adb7bc71aa306   --served-model-name Qwen/Qwen2.5-1.5B-Instruct --host 0.0.0.0 --port 8001   --dtype bfloat16 --max-model-len 8192 --max-num-seqs 1 --max-num-batched-tokens 512   --enforce-eager --generation-config vllm --disable-log-requests\ntouch /var/lib/beforesubmit-bootstrap-ready\n"
+        },
+        "SourceDestCheck": true
+      },
+      "DependsOn": "PrivateEgress"
+    },
+    "PrivateEgress": {
+      "Type": "AWS::EC2::Route",
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "PrivateRoutes"
+        },
+        "DestinationCidrBlock": "0.0.0.0/0",
+        "InstanceId": {
+          "Ref": "Proxy"
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "ProxyIp": {
+      "Value": {
+        "Fn::GetAtt": [
+          "Proxy",
+          "PublicIp"
+        ]
+      }
+    },
+    "AppPrivateIp": {
+      "Value": {
+        "Fn::GetAtt": [
+          "App",
+          "PrivateIp"
+        ]
+      }
+    },
+    "ModelPrivateIp": {
+      "Value": {
+        "Fn::GetAtt": [
+          "Model",
+          "PrivateIp"
+        ]
+      }
+    },
+    "ProxyId": {
+      "Value": {
+        "Ref": "Proxy"
+      }
+    },
+    "AppId": {
+      "Value": {
+        "Ref": "App"
+      }
+    },
+    "ModelId": {
+      "Value": {
+        "Ref": "Model"
+      }
+    },
+    "VpcId": {
+      "Value": {
+        "Ref": "Vpc"
+      }
+    }
+  }
+}
