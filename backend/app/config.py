@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     cookie_secure: bool = False  # Set true when deployed behind HTTPS.
     vllm_base_url: str = "http://127.0.0.1:8001/v1"
     vllm_api_key: SecretStr = SecretStr("")
-    vllm_model: str = "Qwen/Qwen3-1.7B"
+    vllm_model: str = "Qwen/Qwen3-4B-Instruct-2507-FP8"
     vllm_timeout_seconds: int = Field(default=120, ge=5, le=300)
     vllm_max_input_chars: int = Field(default=12000, ge=100, le=20000)
     vllm_max_output_tokens: int = Field(default=3072, ge=256, le=4096)

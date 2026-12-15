@@ -99,6 +99,7 @@ summary { cursor: pointer; line-height: 1.6; }
 blockquote { margin: 12px 0 0; padding-left: 14px; border-left: 2px solid #bdc9c1; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
 .checklist-footer { margin-top: 42px; padding-top: 20px; border-top: 1px solid #dedfdb; }
 .reload-button { margin: 0 0 24px; }
+.generation-warning { border-left: 3px solid #a47b36; padding: 10px 14px; background: #f7f2e7; line-height: 1.6; }
 @media (max-width: 700px) {
   .shell { padding: 0 22px; }
   .header { min-height: 72px; }

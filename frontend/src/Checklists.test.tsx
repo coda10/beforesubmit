@@ -151,3 +151,13 @@ test('an extraction failure preserves instructions and allows manual creation', 
   expect(await screen.findByRole('button', { name: 'Add requirement' })).toBeInTheDocument()
   expect(state.stored()?.items).toEqual([])
 })
+
+test('shows when unsupported model suggestions were excluded', async () => {
+  setup({ ...original, generation: {
+    model: 'test-model', request_id: 'test-request', elapsed_ms: 100,
+    prompt_tokens: 100, completion_tokens: 30, omitted_items: 1,
+  } })
+  await userEvent.click(await screen.findByRole('button', { name: /Research report/ }))
+  expect(await screen.findByText(/1 suggestion had no matching passage and was left out/)).toBeInTheDocument()
+  expect(screen.getByRole('checkbox', { name: 'Submit a PDF' })).toBeInTheDocument()
+})

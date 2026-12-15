@@ -51,7 +51,7 @@ class GenerationTests(AccountFixture):
             response = client.post("/api/checklists/generate", json={"title": "Report", "instructions": SOURCE})
             self.assertEqual(response.status_code, 201, response.text)
             checklist = response.json()
-            self.assertEqual(checklist["generation"]["model"], "Qwen/Qwen3-1.7B")
+            self.assertEqual(checklist["generation"]["model"], "Qwen/Qwen3-4B-Instruct-2507-FP8")
             self.assertEqual(len(checklist["items"]), 1)
             self.assertFalse(checklist["items"][0]["completed"])
             self.assertEqual(client.get(f"/api/checklists/{checklist['id']}").json(), checklist)

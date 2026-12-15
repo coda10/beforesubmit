@@ -96,6 +96,9 @@ export default function ChecklistDetail({ id, initial, csrf, onSessionEnded, onD
       {!editing && <button type="button" disabled={saving} onClick={() => { setEditing(true); setNotice('') }}>Edit checklist</button>}</div>
     <div className="save-state" role="status" aria-live="polite">{saving ? 'Saving...' : dirty ? 'Unsaved changes' : notice}</div>
     {error && <p className="error" role="alert">{error}</p>}
+    {Boolean(saved.generation?.omitted_items) && <p className="generation-warning">
+      {saved.generation!.omitted_items} {saved.generation!.omitted_items === 1 ? 'suggestion had' : 'suggestions had'} no matching passage and {saved.generation!.omitted_items === 1 ? 'was' : 'were'} left out. Check the instructions for missing requirements.
+    </p>}
     {conflict && <button type="button" className="reload-button" disabled={saving} onClick={reload}>Reload saved version</button>}
     {editing ? <form onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void persist(draft) }}>
       <fieldset disabled={saving}>

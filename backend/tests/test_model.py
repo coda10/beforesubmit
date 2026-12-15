@@ -14,7 +14,7 @@ SOURCE = "Submit a report as a PDF. Include three references."
 ITEMS = [{"text": "Submit a PDF report", "source": "Submit a report as a PDF."}]
 
 
-def completion(items=ITEMS, finish_reason="stop", model="Qwen/Qwen3-1.7B"):
+def completion(items=ITEMS, finish_reason="stop", model="Qwen/Qwen3-4B-Instruct-2507-FP8"):
     return {"model": model, "choices": [{"finish_reason": finish_reason,
              "message": {"content": json.dumps({"items": items})}}],
             "usage": {"prompt_tokens": 120, "completion_tokens": 40}}
@@ -29,7 +29,8 @@ class ModelClientTests(unittest.TestCase):
         def respond(request):
             self.assertEqual(str(request.url), "http://127.0.0.1:8001/v1/chat/completions")
             payload = json.loads(request.content)
-            self.assertEqual(payload["messages"][1]["content"], SOURCE)
+            self.assertIn(SOURCE, payload["messages"][1]["content"])
+            self.assertIn("BEGIN_ASSIGNMENT_", payload["messages"][1]["content"])
             self.assertEqual(payload["response_format"]["type"], "json_schema")
             self.assertFalse(payload["chat_template_kwargs"]["enable_thinking"])
             self.assertNotIn("Authorization", request.headers)
@@ -38,7 +39,7 @@ class ModelClientTests(unittest.TestCase):
         self.assertEqual(items[0]["source"], ITEMS[0]["source"])
         self.assertFalse(items[0]["completed"])
         self.assertTrue(items[0]["id"])
-        self.assertEqual(metadata["model"], "Qwen/Qwen3-1.7B")
+        self.assertEqual(metadata["model"], "Qwen/Qwen3-4B-Instruct-2507-FP8")
         self.assertEqual(metadata["completion_tokens"], 40)
 
     def test_invalid_output_is_rejected_without_fabricated_fallback(self):
@@ -46,7 +47,7 @@ class ModelClientTests(unittest.TestCase):
             completion([{"text": "Invented task", "source": "Not in the instructions."}]),
             completion(finish_reason="length"),
             completion(model="different-model"),
-            {"model": "Qwen/Qwen3-1.7B", "choices": []},
+            {"model": "Qwen/Qwen3-4B-Instruct-2507-FP8", "choices": []},
             completion([{"text": "Task", "source": SOURCE, "role": "admin"}]),
         ]
         for body in cases:
@@ -80,3 +81,9 @@ class ModelClientTests(unittest.TestCase):
         items, metadata = self.extract(body)
         self.assertEqual(len(items), 1)
         self.assertIsNone(metadata["prompt_tokens"])
+
+    def test_unsupported_suggestions_are_omitted_and_counted(self):
+        items, metadata = self.extract(completion(ITEMS + [{"text": "Invented task", "source": "Not in the instructions."}]))
+        self.assertEqual(len(items), 1)
+        self.assertEqual(metadata["omitted_items"], 1)
+        self.assertEqual(items[0]["source"], ITEMS[0]["source"])
