@@ -19,6 +19,8 @@ Open `http://127.0.0.1:8000/docs` for the API documentation. `GET /api/health` r
 
 The database name defaults to `beforesubmit`. A health ping does not create collections or write application data. Keep local MongoDB bound to loopback; AWS provisioning is outside this phase.
 
+For remote MongoDB, put the real connection in `MONGODB_URI` inside the ignored `backend/.env`. Never put credentials in `.env.example` or use `mongo_online` as an application setting. Percent-encode reserved characters in URI credentials. Switching database connections does not migrate existing accounts or saved work; create the initial administrator separately if the new database is empty. See `docs/LOCAL_DEVELOPMENT.md` for this machine's verified connection switch and test isolation.
+
 ## Initial administrator
 
 From the repository root, with MongoDB running and the Conda environment activated:

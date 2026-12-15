@@ -37,6 +37,14 @@ Copy-Item backend/.env.example backend/.env
 
 Do not overwrite an existing `.env`. Defaults work with the local MongoDB service. Actual `.env` files are excluded from Git. No database password is required by this machine's existing loopback-only MongoDB service; this is a local development setup, not a cloud deployment configuration.
 
+### Remote MongoDB configuration
+
+The current machine was switched to the user-provided remote MongoDB connection on December 15, 2026. Its real URI is stored only as `MONGODB_URI` in the ignored `backend/.env`, with a 10-second MongoDB timeout. The temporary `mongo_online` name is not an application setting; use `MONGODB_URI`. The public `.env.example` retains a usable local default and a remote-format placeholder, never actual credentials.
+
+Connection ping, application indexes, and an isolated temporary write/read/delete probe passed. The remote database initially had no administrator. At the user's subsequent request, copied the existing local administrator to it, preserving the username, account ID, password hash, role, and creation time. The same app-admin login can now be used online. Regular users, sessions, and checklists were not migrated; the local account and data remain intact. Fresh installations can still use the initial-administrator command below. To return to the existing local data, change `MONGODB_URI` in the private `.env` to `mongodb://127.0.0.1:27017` and restart the API.
+
+Passwords containing reserved URI characters must be percent-encoded; the supplied connection required this correction. Do not disable TLS certificate verification to work around a connection issue. Remote connectivity alone does not establish that the database satisfies the assignment's AWS-hosting and private-network requirements; those remain deployment checks.
+
 - API health: `http://127.0.0.1:8000/api/health`
 - API documentation: `http://127.0.0.1:8000/docs`
 
@@ -86,6 +94,8 @@ The complete check, including real model inference, is:
 ```
 
 It requires all local services described above. It does not modify real accounts or checklists. Use `-SkipLiveModel` only when intentionally omitting the actual inference check. For separate ordinary checks (the real-model test is skipped unless its opt-in variable is set):
+
+The script explicitly keeps disposable backend-test databases on the local MongoDB service, even if the running application uses a remote `.env` URI. The application's actual remote connection is covered by its running health check and the separately recorded connection probe. Directly invoking backend tests without the script uses the current settings, so set `MONGODB_URI` to the local test server for those commands if your private `.env` points remotely.
 
 From the repository root in a third activated terminal:
 

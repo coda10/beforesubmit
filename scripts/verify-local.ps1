@@ -3,6 +3,7 @@ param([switch]$SkipLiveModel)
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $previousLiveSetting = [Environment]::GetEnvironmentVariable('BEFORESUBMIT_RUN_LIVE_MODEL')
+$previousMongoSetting = [Environment]::GetEnvironmentVariable('MONGODB_URI')
 Push-Location $projectRoot
 try {
     Write-Host 'Checking the running local application...'
@@ -19,6 +20,10 @@ try {
     }
 
     Write-Host 'Running backend verification with disposable test accounts and databases...'
+    # Keep disposable fixture databases local even when the app uses a remote
+    # MongoDB URI in backend/.env. The running-app health check above still
+    # exercises the application's actual configured connection.
+    $env:MONGODB_URI = 'mongodb://127.0.0.1:27017'
     conda run --no-capture-output -n beforesubmit python -m unittest discover -s backend/tests -v
     if ($LASTEXITCODE -ne 0) { throw 'Backend verification failed.' }
 
@@ -34,6 +39,11 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Git whitespace check failed.' }
     Write-Host 'Local automated verification passed. The manual browser walkthrough is documented separately.'
 } finally {
+    if ($null -eq $previousMongoSetting) {
+        Remove-Item Env:MONGODB_URI -ErrorAction SilentlyContinue
+    } else {
+        $env:MONGODB_URI = $previousMongoSetting
+    }
     if ($null -eq $previousLiveSetting) {
         Remove-Item Env:BEFORESUBMIT_RUN_LIVE_MODEL -ErrorAction SilentlyContinue
     } else {

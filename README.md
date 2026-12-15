@@ -18,10 +18,10 @@ Phases 1-4 are implemented locally: React/TypeScript frontend, FastAPI backend, 
 
 - **React frontend:** provides sign-in, sign-out, administrator user management, and the personal checklist workflow.
 - **Python backend:** enforces authentication, administrator permissions, checklist ownership, source-passage validation, revision-based updates, and access to the local model.
-- **MongoDB:** stores accounts, password hashes, session-token hashes, login-attempt counters, checklists, and completion progress locally. Its later AWS deployment must remain private.
+- **MongoDB:** stores accounts, password hashes, session-token hashes, login-attempt counters, checklists, and completion progress. It defaults to localhost; this machine now uses the user-provided remote connection in its private `.env`. AWS hosting and private-access compliance still need verification.
 - **Local vLLM server in Docker:** serves Qwen3-4B-Instruct-2507-FP8 through an OpenAI-compatible endpoint. A private AWS deployment remains future work.
 
-For local development, the browser reaches Vite on `127.0.0.1:5173`, which proxies `/api` to FastAPI on `127.0.0.1:8000`; FastAPI connects to MongoDB on `127.0.0.1:27017`. The later cloud application will provide cross-device access without requiring students to run the model or database themselves. AWS configuration and vLLM feasibility on the allowed hardware remain pending.
+For development, the browser reaches Vite on `127.0.0.1:5173`, which proxies `/api` to FastAPI on `127.0.0.1:8000`; FastAPI connects to the configured MongoDB endpoint. The default is `127.0.0.1:27017`; actual remote credentials belong only in ignored `backend/.env`. The later AWS application will provide cross-device access without requiring students to run the model or database themselves. AWS configuration and vLLM feasibility on the allowed hardware remain pending.
 
 ```mermaid
 flowchart LR
@@ -32,7 +32,7 @@ flowchart LR
     vLLM -->|Structured requirements| FastAPI
 ```
 
-All services currently run on this computer. The model's Docker port is published only on loopback; the browser does not connect to it or the database. See [the architecture and request trace](docs/ARCHITECTURE.md) for boundaries and the later AWS requirements.
+The frontend, API, and model currently run on this computer; MongoDB is configurable and currently remote on this machine. The model's Docker port is published only on loopback; the browser does not connect to it or the database. See [the architecture and request trace](docs/ARCHITECTURE.md) for boundaries and the later AWS requirements.
 
 ## Repository structure
 
@@ -57,7 +57,7 @@ python -m pip install -r backend/requirements-dev.txt
 npm --prefix frontend ci
 ```
 
-Skip environment creation if `beforesubmit` already exists. With MongoDB running locally, start the API in one activated terminal:
+Skip environment creation if `beforesubmit` already exists. With the configured MongoDB reachable, start the API in one activated terminal:
 
 ```powershell
 python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --reload
@@ -113,7 +113,7 @@ With the frontend, API, MongoDB, and model running:
 .\scripts\verify-local.ps1
 ```
 
-The script uses disposable test accounts/databases, includes actual model inference, and checks restart persistence, ownership, account deletion, failure handling, frontend interactions, and the production build. It does not replace your browser walkthrough. `-SkipLiveModel` explicitly skips the real-model check when only ordinary regression tests are needed.
+The script keeps disposable test accounts/databases on the local MongoDB service, includes actual model inference, and checks restart persistence, ownership, account deletion, failure handling, frontend interactions, and the production build. The running-app health check uses the application's configured database. It does not replace your browser walkthrough. `-SkipLiveModel` explicitly skips the real-model check when only ordinary regression tests are needed.
 
 ## Development
 

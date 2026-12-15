@@ -1,12 +1,12 @@
 # Local architecture
 
-All components currently run on one development computer. Nothing has been deployed to AWS.
+The frontend, API, and model run on one development computer. MongoDB is configurable; this machine switched to a user-provided remote connection on December 15, 2026. The application has not been deployed to AWS, and the remote database's provider/private-network compliance has not been established.
 
 ```mermaid
 flowchart LR
     B[Browser] -->|HTTP localhost:5173| F[React / Vite]
     F -->|Proxy /api to localhost:8000| A[Python / FastAPI]
-    A -->|Account, session, ownership checks| D[(MongoDB localhost:27017)]
+    A -->|Account, session, ownership checks| D[(Configured MongoDB endpoint)]
     A -->|Authenticated generation only| M[vLLM in Docker localhost:8001]
     M -->|Structured JSON| A
     A -->|Validate quotes, recheck session, save owned draft| D
@@ -25,6 +25,6 @@ The browser never connects directly to MongoDB or vLLM. Model selection, endpoin
 
 ## Local boundaries and later deployment
 
-Vite and FastAPI bind to loopback. The Docker model port is published as `127.0.0.1:8001:8000`, and the existing MongoDB service listens on `127.0.0.1:27017`. Other software on this computer can reach these services; this is not isolation from local programs.
+Vite and FastAPI bind to loopback. The Docker model port is published as `127.0.0.1:8001:8000`. The existing local MongoDB service remains on `127.0.0.1:27017` for disposable regression-test databases and retained local data; the running application now uses the remote URI from its private `.env`. Other software on this computer can reach the loopback services; this is not isolation from local programs. A successful remote connection test does not establish AWS hosting or private network access.
 
 For the later AWS deployment, the application must provide the public entry point over HTTPS, while MongoDB and vLLM remain on private endpoints reachable by the application. Secure cookies, permitted origins, proxy identity handling, free-tier hardware feasibility, and charge shutdown instructions must be validated for that deployment. The current local GPU measurement does not establish AWS performance or free-tier eligibility.

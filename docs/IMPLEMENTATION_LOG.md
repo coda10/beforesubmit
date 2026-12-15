@@ -175,3 +175,17 @@ Installed the official current-user AWS CLI v2.44.0 after verifying the Amazon i
 The first browser login selected a broader assumed role. At the user's request, cleared that profile's local cached sign-in and verified it no longer authenticated. The user then supplied an IAM key CSV for the dedicated deployment user.
 
 Excluded exported key CSVs from Git, verified the supplied file was untracked, moved it outside the project into the user's AWS imports folder, and configured `beforesubmit-iam` through the local CLI without displaying key values. STS verified the intended `beforesubmit-deployer` IAM user. Updated the read-only helper's default profile and deployment notes. No cloud resources or IAM permissions were changed. Deployment permissions and hardware/free-tier feasibility remain to be established.
+
+## Remote MongoDB connection - December 15, 2026
+
+The user supplied `mongo_online` in `.env.example` and requested a connection test and replacement of the local connection. Moved the URI into ignored `backend/.env` as the supported `MONGODB_URI` setting and removed the real value from the tracked example without displaying it. Corrected reserved-character encoding in the URI credentials, then verified ping, application index creation, and one uniquely identified temporary write/read/delete probe. No existing remote data was deleted or local account/checklist data migrated. The remote application database had no administrator.
+
+Restarted the project API to load the remote settings. Kept the existing local MongoDB service and data. Updated the verification script to force disposable database fixtures to localhost so future local regression runs do not create/drop test databases on the remote cluster. AWS/private-network compliance and any remote provider lifecycle remain separate deployment checks.
+
+Verification: remote-backed running-app health passed. `verify-local.ps1 -SkipLiveModel` passed 30 backend tests (one real-model test explicitly skipped), all 15 frontend tests, and the production build. The private `.env` is ignored/untracked; the public example contains only local defaults and a remote URI placeholder. No credentials were displayed or staged.
+
+### Administrator migration and prior architecture review
+
+At the user's explicit request, copied only the local administrator record to the online application database. Checked that there was exactly one local administrator, no remote administrator, and no username collision before insertion. Preserved the account ID, username, Argon2id password hash, administrator role, and creation time. Verified matching identity/hash and exactly one remote admin afterward. The source local account remained intact; remote regular-user, session, and checklist counts were unchanged. No password or hash was displayed or written to repository files.
+
+Read the six-page prior Gitea deployment report and visually reviewed its architecture/VPC/instance evidence. Recorded a three-instance adaptation for React/Nginx, private FastAPI/MongoDB, and private vLLM in `docs/AWS_ARCHITECTURE_REVIEW.md`, including cost, hardware, privacy, and account-boundary limitations. A read-only EC2 hardware lookup with the dedicated IAM profile was denied for missing `ec2:DescribeInstanceTypes`; prepared a narrow read-only discovery policy as a reviewable artifact, without applying it or provisioning resources.
