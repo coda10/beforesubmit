@@ -115,6 +115,10 @@ With the frontend, API, MongoDB, and model running:
 
 The script keeps disposable test accounts/databases on the local MongoDB service, includes actual model inference, and checks restart persistence, ownership, account deletion, failure handling, frontend interactions, and the production build. The running-app health check uses the application's configured database. It does not replace your browser walkthrough. `-SkipLiveModel` explicitly skips the real-model check when only ordinary regression tests are needed.
 
+## AWS deployment
+
+The assignment targets Ohio (`us-east-2`) using the dedicated AWS CLI profile. See [deployment and cleanup commands](deployment/AWS_DEPLOYMENT.md), [current AWS verification status](docs/AWS_VERIFICATION.md), and [the five-minute video outline](docs/VIDEO_WALKTHROUGH.md). Deployment scripts being committed does not mean the app is deployed: use the verification status and actual recorded cloud results.
+
 ## Development
 
 Implement and verify the project in meaningful increments, committing and pushing each completed step. Keep secrets, local environments, generated dependencies, and runtime data out of Git.

@@ -49,6 +49,6 @@ Only after the user explicitly requests deletion:
 python deployment/deploy.py delete --confirm-delete
 ```
 
-The script verifies the account and stack project tag, saves the resource inventory, and deletes the immutable recorded stack ARN. All three root disks are configured to delete on termination, including assignment MongoDB/model caches. This deletes assignment data. It does not touch the existing local/online development databases or the user's other project.
+The script verifies the account and stack project tag, saves the resource inventory, deletes the immutable recorded stack ARN, waits for completion, and checks for remaining tagged instances, volumes, public addresses, snapshots and VPCs. All three root disks are configured to delete on termination, including assignment MongoDB/model caches. This deletes assignment data. It does not touch the existing local/online development databases or the user's other project.
 
 After deletion starts, verify `DELETE_COMPLETE`, terminated instances, and no remaining project-tagged volumes, public addresses, snapshots, or chargeable resources. Record failures and remove only confirmed assignment leftovers. Revoke the dedicated key/policies separately through the account owner if needed; the deployment policy deliberately grants no IAM administration.

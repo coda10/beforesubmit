@@ -246,7 +246,33 @@ def delete(confirm):
     save("resources-before-delete.json", resources)
     # Use the immutable saved stack ARN, never an account-wide resource search.
     aws("cloudformation", "delete-stack", "--stack-name", data["stack_id"])
-    print("Assignment-only stack deletion started. Verify completion and remaining tagged volumes/IPs before declaring cleanup complete.", flush=True)
+    print("Assignment-only stack deletion started.", flush=True)
+    for _ in range(120):
+        status = aws("cloudformation", "describe-stacks", "--stack-name", data["stack_id"])["Stacks"][0]["StackStatus"]
+        if status == "DELETE_COMPLETE":
+            break
+        if status == "DELETE_FAILED":
+            save("delete-events.json", aws("cloudformation", "describe-stack-events", "--stack-name", data["stack_id"]))
+            raise RuntimeError("Deletion failed. Inspect recorded stack events; do not delete unrelated resources.")
+        print("Stack:", status, flush=True)
+        time.sleep(10)
+    else:
+        raise RuntimeError("Deletion is still running; cleanup has not been verified.")
+    filters = ["--filters", "Name=tag:Project,Values=beforesubmit"]
+    remaining = {}
+    for action, field in [("describe-volumes", "Volumes"), ("describe-addresses", "Addresses"), ("describe-vpcs", "Vpcs")]:
+        values = aws("ec2", action, *filters)[field]
+        remaining[field] = len(values)
+    remaining["Snapshots"] = len(aws("ec2", "describe-snapshots", "--owner-ids", "self", *filters)["Snapshots"])
+    instances = aws("ec2", "describe-instances", *filters)["Reservations"]
+    remaining["UnterminatedInstances"] = sum(instance["State"]["Name"] != "terminated" for reservation in instances for instance in reservation["Instances"])
+    save("cleanup-verification.json", {"checked_at": datetime.now(timezone.utc).isoformat(), "remaining": remaining})
+    if any(remaining.values()):
+        raise RuntimeError("Stack deleted but tagged leftovers remain. Inspect cleanup-verification.json before declaring cleanup complete.")
+    data["deleted"] = True
+    data["status"] = "DELETE_COMPLETE"
+    save("inventory.json", data)
+    print("Stack deletion verified: no project-tagged instances, volumes, addresses, snapshots or VPCs remain. Existing development databases and other projects were not deleted.", flush=True)
 
 
 def main():
