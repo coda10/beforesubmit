@@ -54,6 +54,14 @@ These short requests are not a general benchmark. Long inputs can be slower, omi
 
 ## Operational state
 
+### Quotation regression fix
+
+A longer demo exposed the small model copying an internal assignment-boundary marker into its quotations. Constraining quotation strings prevented unmatched quotes, but manual review still found an incorrectly paired action and later unsupported paraphrasing. The accepted fix therefore uses the model to select numbered original passages. The backend validates selected IDs, removes duplicates, retains exact original wording as the editable item and quote, and still validates passages before saving. This is AI requirement selection, not a deterministic fallback when the model fails; errors still require retry/manual creation.
+
+The original prompt's synthetic boundary markers are no longer sent to the model. The baseline measurements above remain timestamped observations of that earlier protocol. Current longer-input regression results are in [AWS_DEMO_REGRESSION.json](AWS_DEMO_REGRESSION.json): Renewable Energy Comparison Report returned nine items in 10,813 ms, and Community Garden Website returned nine items in 10,718 ms. Both ran through regular-user HTTPS generation and retrieval, preserved Unicode punctuation, and had zero exclusions. Temporary users and their records were removed afterward. Thirty-two backend regression tests passed; the separate local-GPU live test was explicitly skipped because these real-inference checks targeted AWS.
+
+Selection can still omit a requirement or select background text, and a passage can contain several obligations; user review/editing remains required. Current generated item wording is verbatim rather than an AI-written summary.
+
 - Running for review; there is no scheduled deletion. Free-tier eligibility does not guarantee zero charges for instances, disks, IPv4 or transfer.
 - Immutable stack ARN, resource inventory, imported public-key ID and SSH private state are recorded only under ignored `deployment/state/`.
 - One failed initial stack was cleaned up before the successful retry. The final model runtime was corrected through `install-model.sh`; repository bootstrap configuration now matches it. No organization policy was modified or advanced features activated.

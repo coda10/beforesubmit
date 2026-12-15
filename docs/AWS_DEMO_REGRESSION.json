@@ -1,0 +1,110 @@
+{
+  "started_at": "2026-12-15T23:50:31.863838+00:00",
+  "method": "Actual deployed HTTPS API; separate disposable regular-user password login; both synthetic demo inputs preserve Unicode punctuation; model selects passage IDs and editable items retain exact source wording.",
+  "examples": [
+    {
+      "title": "Renewable Energy Comparison Report",
+      "instructions": "Write a 1,000–1,200-word report comparing solar and wind energy for a small town. Begin with an introduction explaining the town’s energy needs and the purpose of the comparison. Compare installation costs, maintenance needs, environmental effects, and reliability.\n\nInclude one labeled chart comparing the two energy sources. Use at least three credible sources and cite them using APA style. Finish with a recommendation explaining which option best suits the town and why.\n\nInclude a title page with the report title and course name. Submit the report as a PDF by Friday at 5 p.m. Name the file Renewable_Energy_Report.pdf.",
+      "status_code": 201,
+      "items": [
+        {
+          "text": "Write a 1,000–1,200-word report comparing solar and wind energy for a small town.",
+          "source": "Write a 1,000–1,200-word report comparing solar and wind energy for a small town."
+        },
+        {
+          "text": "Begin with an introduction explaining the town’s energy needs and the purpose of the comparison.",
+          "source": "Begin with an introduction explaining the town’s energy needs and the purpose of the comparison."
+        },
+        {
+          "text": "Compare installation costs, maintenance needs, environmental effects, and reliability.",
+          "source": "Compare installation costs, maintenance needs, environmental effects, and reliability."
+        },
+        {
+          "text": "Include one labeled chart comparing the two energy sources.",
+          "source": "Include one labeled chart comparing the two energy sources."
+        },
+        {
+          "text": "Use at least three credible sources and cite them using APA style.",
+          "source": "Use at least three credible sources and cite them using APA style."
+        },
+        {
+          "text": "Finish with a recommendation explaining which option best suits the town and why.",
+          "source": "Finish with a recommendation explaining which option best suits the town and why."
+        },
+        {
+          "text": "Include a title page with the report title and course name.",
+          "source": "Include a title page with the report title and course name."
+        },
+        {
+          "text": "Submit the report as a PDF by Friday at 5 p.m.",
+          "source": "Submit the report as a PDF by Friday at 5 p.m."
+        },
+        {
+          "text": "Name the file Renewable_Energy_Report.pdf.",
+          "source": "Name the file Renewable_Energy_Report.pdf."
+        }
+      ],
+      "generation": {
+        "model": "Qwen/Qwen3-0.6B",
+        "request_id": "ee50596e8a1b4f239bd449dec0469d60",
+        "elapsed_ms": 10813,
+        "prompt_tokens": 353,
+        "completion_tokens": 46,
+        "omitted_items": 0
+      }
+    },
+    {
+      "title": "Community Garden Website",
+      "instructions": "Build a website that helps residents learn about a community garden and its activities. Include a home page introducing the garden, an events page listing at least three upcoming activities, and a contact page showing the garden’s opening hours and a sample contact email.\n\nAdd a navigation menu that works across all pages. Make the website usable on mobile devices. Give each image descriptive alternative text and use clearly labeled links and buttons.\n\nStore the source code in a GitHub repository. Include a README explaining the website’s purpose, the technologies used, and the steps needed to run it locally. Record a two-minute video demonstrating all three pages and the mobile layout.\n\nSubmit the repository link and an accessible video link by Monday at noon.",
+      "status_code": 201,
+      "items": [
+        {
+          "text": "Build a website that helps residents learn about a community garden and its activities.",
+          "source": "Build a website that helps residents learn about a community garden and its activities."
+        },
+        {
+          "text": "Include a home page introducing the garden, an events page listing at least three upcoming activities, and a contact page showing the garden’s opening hours and a sample contact email.",
+          "source": "Include a home page introducing the garden, an events page listing at least three upcoming activities, and a contact page showing the garden’s opening hours and a sample contact email."
+        },
+        {
+          "text": "Add a navigation menu that works across all pages.",
+          "source": "Add a navigation menu that works across all pages."
+        },
+        {
+          "text": "Make the website usable on mobile devices.",
+          "source": "Make the website usable on mobile devices."
+        },
+        {
+          "text": "Give each image descriptive alternative text and use clearly labeled links and buttons.",
+          "source": "Give each image descriptive alternative text and use clearly labeled links and buttons."
+        },
+        {
+          "text": "Store the source code in a GitHub repository.",
+          "source": "Store the source code in a GitHub repository."
+        },
+        {
+          "text": "Include a README explaining the website’s purpose, the technologies used, and the steps needed to run it locally.",
+          "source": "Include a README explaining the website’s purpose, the technologies used, and the steps needed to run it locally."
+        },
+        {
+          "text": "Record a two-minute video demonstrating all three pages and the mobile layout.",
+          "source": "Record a two-minute video demonstrating all three pages and the mobile layout."
+        },
+        {
+          "text": "Submit the repository link and an accessible video link by Monday at noon.",
+          "source": "Submit the repository link and an accessible video link by Monday at noon."
+        }
+      ],
+      "generation": {
+        "model": "Qwen/Qwen3-0.6B",
+        "request_id": "03f49cc6838646d4adfaa275b31b2d8a",
+        "elapsed_ms": 10718,
+        "prompt_tokens": 365,
+        "completion_tokens": 46,
+        "omitted_items": 0
+      }
+    }
+  ],
+  "finished_at": "2026-12-15T23:50:55.895806+00:00",
+  "status": "passed"
+}

@@ -105,6 +105,8 @@ Completion checkboxes save immediately. Return to the checklist list to reopen s
 
 Only suggestions with passages found in the instructions are retained. If unsupported suggestions are excluded, the interface says how many. Review the original instructions for omissions; a matched quotation does not prove that the model interpreted it correctly or captured every requirement. Extraction errors retain the pasted input and offer manual creation. Automatic extraction accepts up to 12,000 characters; manual instructions allow up to 20,000.
 
+The current extractor asks the model to select numbered requirement passages. The backend uses each selected passage's exact wording for its editable checklist item and supporting quotation. This keeps the small CPU model from inventing citations or rewriting instructions into unsupported advice. Review and edit items as needed, especially when one sentence contains several obligations. Both longer demo assignments passed through the AWS API in about 11 seconds each; see [the recorded regression](docs/AWS_DEMO_REGRESSION.json).
+
 See [local verification and the browser walkthrough](docs/LOCAL_VERIFICATION.md) for current evidence. [Phase 3 verification](docs/PHASE_3_VERIFICATION.md) records the earlier manual-workflow milestone.
 
 ## Verify locally
