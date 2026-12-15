@@ -39,8 +39,8 @@ class AccountFixture(unittest.TestCase):
         self.mongo.close()
 
     @contextmanager
-    def api(self):
-        with running_api(MONGODB_DATABASE=self.database_name) as (client, health_url):
+    def api(self, **overrides):
+        with running_api(MONGODB_DATABASE=self.database_name, **overrides) as (client, health_url):
             client.base_url = health_url.removesuffix("/api/health")
             client.headers.update(HEADERS)
             yield client

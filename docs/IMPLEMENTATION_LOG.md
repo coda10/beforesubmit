@@ -132,3 +132,14 @@ The user asked to proceed while Phase 3's manual browser verification remains pe
 - Moved httpx into runtime dependencies and added model settings with secret placeholders.
 
 Five model-client tests passed using explicit HTTP fixtures for error and validation checks. Docker Compose configuration validation passed. These fixture tests are not real-inference evidence; actual model startup and end-to-end generation remain to be verified after the download.
+
+### Batch 2: authenticated generation and review
+
+- Added a session/CSRF-protected generation route with one active model request per API process.
+- Validate the schema, model identity, completion status, and source passages before storing any result. Recheck the session after generation so logout, expiry, or deletion while waiting prevents saving the output.
+- Preserve model name, request ID, round-trip elapsed time, and token counts with a generated checklist; do not log user instructions or generated content.
+- Added Generate checklist and Create manually actions. Generated items open in the editor for review; failures retain the pasted input.
+- Fixed creation timestamp precision to match MongoDB's millisecond storage after a create/reopen comparison exposed the mismatch.
+- Added four API generation tests with an explicitly simulated local HTTP endpoint, two frontend generation tests, and an opt-in test for actual vLLM inference plus restart persistence.
+
+Four generation route tests and all 14 frontend interaction tests passed; TypeScript and the production build passed. Real inference is still pending the container/model startup and is not inferred from fixture tests.

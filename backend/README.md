@@ -1,6 +1,6 @@
 # Backend
 
-FastAPI and the synchronous PyMongo driver provide the local API. Accounts use Argon2 password hashes and revocable database sessions. Checklists are persisted with owner checks and revision-based update protection. Model extraction is not implemented yet.
+FastAPI and the synchronous PyMongo driver provide the local API. Accounts use Argon2 password hashes and revocable database sessions. Checklists are persisted with owner checks and revision-based update protection. Automatic extraction calls a separately running local vLLM server.
 
 ## Run locally
 
@@ -53,6 +53,7 @@ All checklist routes require a valid session. Mutations also require the standar
 | Route | Behavior |
 | --- | --- |
 | `POST /api/checklists` | Save a draft with title, instructions, and optional manual items |
+| `POST /api/checklists/generate` | Extract requirements through vLLM, validate them, and save an owned draft for review |
 | `GET /api/checklists?offset=0` | List the owner's checklists, 20 at a time, with progress counts and `next_offset` |
 | `GET /api/checklists/{id}` | Return an owned checklist with content, revision, and timestamps |
 | `PUT /api/checklists/{id}` | Replace editable content only if the submitted revision matches |
@@ -62,9 +63,14 @@ Each item has a UUID, requirement text, supporting passage, and completion flag.
 
 Deleting a regular account also removes its owned checklists in the normal deletion flow. Existing session checks prevent access after account deletion even if a cleanup operation fails.
 
-Later responsibilities:
+## Model extraction
 
-- Authenticated requests to the private vLLM endpoint.
-- Model-output validation using the checklist schema and supporting-passage checks.
+Start the separate server with the [local model instructions](../deployment/LOCAL_MODEL.md). Generation sends only assignment instructions plus the extraction prompt to the configured model endpoint. The browser cannot select an endpoint, model, credentials, or owner.
+
+The client requests structured JSON, disables Qwen thinking mode, and checks model identity, completion status, item schema, and every supporting quotation. It accepts at most 12,000 instruction characters and requests up to 3,072 output tokens by default. The context window is 8,192 tokens. A failed or truncated response does not create a checklist and never falls back to fake output. The manual creation route remains available.
+
+The API allows one active generation per process for this local GPU setup. It rechecks authentication after the model response so a session revoked while waiting cannot save or receive the result. Successful drafts retain model name, request ID, application-to-vLLM elapsed milliseconds, and token counts. Editing retains this original generation metadata. User instructions and generated content are not logged by the client.
+
+Model-client and generation failure tests use clearly identified HTTP fixtures. The separate opt-in real-model test runs the authenticated workflow against the actual local vLLM server and checks saved work after an API restart; see the final verification documentation for measured results.
 
 The API binds to loopback for development. The frontend development server will proxy `/api` requests to this API, so no permissive CORS configuration is required.

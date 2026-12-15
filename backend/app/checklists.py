@@ -1,7 +1,8 @@
-"""Owner-restricted checklist storage. Model extraction is a later phase."""
+"""Owner-restricted checklist storage and authenticated model generation."""
 
 from datetime import datetime, timezone
 from typing import Annotated
+from threading import BoundedSemaphore
 from uuid import UUID, uuid4
 
 from bson import ObjectId
@@ -12,6 +13,7 @@ from pymongo import ReturnDocument
 from app.auth import current_session
 
 router = APIRouter(prefix="/api/checklists", tags=["checklists"])
+generation_slot = BoundedSemaphore(1)
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 Instructions = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20000)]
 Requirement = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
@@ -43,6 +45,12 @@ class ChecklistUpdate(ChecklistContent):
     revision: int = Field(ge=1, strict=True)
 
 
+class GenerationInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: Title
+    instructions: Instructions
+
+
 def validate_passages(content: ChecklistContent):
     # PDF copying often changes line breaks. Whitespace may differ, but the
     # words, punctuation, and letter case must still come from the source.
@@ -62,20 +70,50 @@ def public_checklist(document: dict) -> dict:
         "id": str(document["_id"]),
         **{key: document[key] for key in
            ("title", "instructions", "items", "revision", "created_at", "updated_at")},
+        **({"generation": document["generation"]} if "generation" in document else {}),
     }
 
 
-@router.post("", status_code=201)
-def create_checklist(content: ChecklistContent, request: Request, context: dict = Depends(current_session)):
+def store_checklist(content: ChecklistContent, request: Request, context: dict, generation: dict | None = None):
     validate_passages(content)
     now = datetime.now(timezone.utc)
+    # MongoDB stores milliseconds; return the same precision on create/reopen.
+    now = now.replace(microsecond=(now.microsecond // 1000) * 1000)
     document = {
         **content.model_dump(mode="json"),
         "owner_id": context["user"]["_id"],
         "revision": 1, "created_at": now, "updated_at": now,
     }
+    if generation is not None:
+        document["generation"] = generation
     document["_id"] = request.app.state.database.checklists.insert_one(document).inserted_id
     return public_checklist(document)
+
+
+@router.post("/generate", status_code=201)
+def generate_checklist(content: GenerationInput, request: Request, context: dict = Depends(current_session)):
+    # Import here because the model client reuses this module's validated
+    # content schema. There is no second, weaker storage path for AI output.
+    from app.model import extract_requirements
+
+    if not generation_slot.acquire(blocking=False):
+        raise HTTPException(429, "Another checklist is being prepared. Please try again shortly.")
+    try:
+        items, metadata = extract_requirements(content.title, content.instructions, request.app.state.settings)
+        # Generation can take time: logout, expiry, or deletion while waiting
+        # must stop the result from being stored or returned.
+        fresh_context = current_session(request)
+        return store_checklist(
+            ChecklistContent(title=content.title, instructions=content.instructions, items=items),
+            request, fresh_context, generation=metadata,
+        )
+    finally:
+        generation_slot.release()
+
+
+@router.post("", status_code=201)
+def create_checklist(content: ChecklistContent, request: Request, context: dict = Depends(current_session)):
+    return store_checklist(content, request, context)
 
 
 @router.get("")

@@ -12,12 +12,18 @@ const original: Checklist = {
 }
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
-function setup(initial: Checklist | null = null, rejectSave?: number) {
+function setup(initial: Checklist | null = null, rejectSave?: number, rejectGeneration = false) {
   let stored = initial ? structuredClone(initial) : null
   const onSessionEnded = vi.fn()
   const onDirtyChange = vi.fn()
   const fetch = vi.fn(async (url: string, options?: RequestInit) => {
     if (options?.method === 'POST') {
+      if (url.endsWith('/generate')) {
+        if (rejectGeneration) return json({ detail: 'Automatic extraction is unavailable. Try again, or create the checklist manually.' }, 503)
+        stored = { ...structuredClone(original), ...JSON.parse(String(options.body)),
+          generation: { model: 'test-model', request_id: 'test-request', elapsed_ms: 100, prompt_tokens: 100, completion_tokens: 30 } }
+        return json(stored, 201)
+      }
       stored = { ...original, ...JSON.parse(String(options.body)), revision: 1 }
       return json(stored, 201)
     }
@@ -45,7 +51,7 @@ test('pastes instructions, adds a source-backed item, saves progress, and reopen
   await userEvent.click(screen.getByRole('button', { name: 'New checklist' }))
   await userEvent.type(screen.getByLabelText('Title'), 'Research report')
   await userEvent.type(screen.getByLabelText('Instructions'), instructions)
-  await userEvent.click(screen.getByRole('button', { name: 'Create checklist' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Create manually' }))
   await userEvent.click(await screen.findByRole('button', { name: 'Add requirement' }))
   await userEvent.type(screen.getByRole('textbox', { name: 'Requirement 1' }), 'Submit a PDF')
   await userEvent.type(screen.getByLabelText('Supporting passage 1'), 'Submit a report as a PDF.')
@@ -116,4 +122,32 @@ test('requires confirmation before deleting a saved checklist', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }))
   expect(await screen.findByText('No checklists yet')).toBeInTheDocument()
   expect(state.stored()).toBeNull()
+})
+
+test('generates a checklist and opens its requirements for review before use', async () => {
+  const state = setup()
+  await userEvent.click(screen.getByRole('button', { name: 'New checklist' }))
+  await userEvent.type(screen.getByLabelText('Title'), 'Research report')
+  await userEvent.type(screen.getByLabelText('Instructions'), instructions)
+  await userEvent.click(screen.getByRole('button', { name: 'Generate checklist' }))
+  expect(await screen.findByRole('textbox', { name: 'Requirement 1' })).toHaveValue('Submit a PDF')
+  expect(screen.getByLabelText('Supporting passage 1')).toHaveValue('Submit a report as a PDF.')
+  expect(screen.getByText('Review each requirement and its supporting passage before saving.')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Save checklist' }))
+  expect(await screen.findByRole('checkbox', { name: 'Submit a PDF' })).not.toBeChecked()
+  expect(state.fetch.mock.calls.some(([url]) => url === '/api/checklists/generate')).toBe(true)
+})
+
+test('an extraction failure preserves instructions and allows manual creation', async () => {
+  const state = setup(null, undefined, true)
+  await userEvent.click(screen.getByRole('button', { name: 'New checklist' }))
+  await userEvent.type(screen.getByLabelText('Title'), 'Research report')
+  await userEvent.type(screen.getByLabelText('Instructions'), instructions)
+  await userEvent.click(screen.getByRole('button', { name: 'Generate checklist' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Automatic extraction is unavailable.')
+  expect(screen.getByLabelText('Instructions')).toHaveValue(instructions)
+  expect(state.stored()).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: 'Create manually' }))
+  expect(await screen.findByRole('button', { name: 'Add requirement' })).toBeInTheDocument()
+  expect(state.stored()?.items).toEqual([])
 })

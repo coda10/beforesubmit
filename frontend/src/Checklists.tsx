@@ -11,6 +11,7 @@ function NewChecklist({ csrf, onSessionEnded, onDirtyChange, onCreated, onBack }
   const [title, setTitle] = useState('')
   const [instructions, setInstructions] = useState('')
   const [saving, setSaving] = useState(false)
+  const [automatic, setAutomatic] = useState(true)
   const [error, setError] = useState('')
   const dirty = Boolean(title || instructions)
   useEffect(() => {
@@ -18,13 +19,14 @@ function NewChecklist({ csrf, onSessionEnded, onDirtyChange, onCreated, onBack }
     return () => onDirtyChange(false)
   }, [dirty, onDirtyChange])
 
-  async function create(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function create(useModel: boolean) {
+    setAutomatic(useModel)
     setSaving(true)
     setError('')
     try {
-      const checklist = await api<Checklist>('/checklists', {
-        method: 'POST', body: JSON.stringify({ title, instructions, items: [] }),
+      const checklist = await api<Checklist>(useModel ? '/checklists/generate' : '/checklists', {
+        method: 'POST', body: JSON.stringify(useModel ? { title, instructions } : { title, instructions, items: [] }),
+        signal: AbortSignal.timeout(useModel ? 125000 : 10000),
       }, csrf)
       onDirtyChange(false)
       onCreated(checklist)
@@ -39,8 +41,8 @@ function NewChecklist({ csrf, onSessionEnded, onDirtyChange, onCreated, onBack }
       if (!dirty || window.confirm('Discard unsaved changes?')) onBack()
     }}>Back to checklists</button>
     <h1>New checklist</h1>
-    <p className="muted section-description">Paste your instructions, then add the requirements you want to track.</p>
-    <form className="checklist-form" onSubmit={(event) => void create(event)}>
+    <p className="muted section-description">Paste your instructions to draft a checklist. Review the requirements before using it.</p>
+    <form className="checklist-form" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void create(true) }}>
       <fieldset disabled={saving}>
         <label htmlFor="checklist-title">Title</label>
         <input id="checklist-title" required maxLength={120} value={title} onChange={(event) => setTitle(event.target.value)} />
@@ -49,7 +51,12 @@ function NewChecklist({ csrf, onSessionEnded, onDirtyChange, onCreated, onBack }
           value={instructions} onChange={(event) => setInstructions(event.target.value)} />
         <p className="field-hint" id="instructions-hint">Paste only instructions you can share. Remove names and personal details. Up to 20,000 characters.</p>
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="primary" type="submit">{saving ? 'Creating...' : 'Create checklist'}</button>
+        <div className="actions">
+          <button className="primary" type="submit">{saving && automatic ? 'Preparing checklist...' : 'Generate checklist'}</button>
+          <button type="button" onClick={(event) => { if (event.currentTarget.form?.reportValidity()) void create(false) }}>
+            {saving && !automatic ? 'Creating...' : 'Create manually'}
+          </button>
+        </div>
       </fieldset>
     </form>
   </section>

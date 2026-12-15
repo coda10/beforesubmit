@@ -9,7 +9,7 @@ export default function ChecklistDetail({ id, initial, csrf, onSessionEnded, onD
 }) {
   const [saved, setSaved] = useState<Checklist | null>(initial ?? null)
   const [draft, setDraft] = useState<ChecklistContent | null>(initial ? contentOf(initial) : null)
-  const [editing, setEditing] = useState(Boolean(initial && initial.items.length === 0))
+  const [editing, setEditing] = useState(Boolean(initial))
   const [loading, setLoading] = useState(!initial)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -99,6 +99,7 @@ export default function ChecklistDetail({ id, initial, csrf, onSessionEnded, onD
     {conflict && <button type="button" className="reload-button" disabled={saving} onClick={reload}>Reload saved version</button>}
     {editing ? <form onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void persist(draft) }}>
       <fieldset disabled={saving}>
+        {saved.generation && <p className="muted review-note">Review each requirement and its supporting passage before saving.</p>}
         <div className="checklist-basics">
           <label htmlFor="edit-title">Title</label><input id="edit-title" required maxLength={120} value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
           <label htmlFor="edit-instructions">Instructions</label>
