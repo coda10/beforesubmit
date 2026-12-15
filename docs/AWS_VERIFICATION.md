@@ -13,7 +13,7 @@
 
 ## Current blocker
 
-AWS denies `cloudformation:ValidateTemplate` because the IAM user has no identity-based allow for that operation. The account owner must add the prepared deployment policy. No AWS instance or stack has been launched. This is an AWS authorization denial, not a local automatic-approval rejection.
+AWS denies `cloudformation:ValidateTemplate` because the IAM user has no identity-based allow for that operation. The account owner must create and attach the prepared customer-managed deployment policy; it exceeds the user inline-policy size limit. No AWS instance or stack has been launched. This is an AWS authorization denial, not a local automatic-approval rejection.
 
 ## Pending evidence
 

@@ -33,7 +33,7 @@ python deployment/verify_aws.py
 python deployment/deploy.py status
 ```
 
-The inline IAM policy in `deployment/iam-deployment-policy.json` must first be installed by the account owner. It grants regional infrastructure metadata access, creation of tagged assignment infrastructure, maintenance of tagged resources, and management of the named assignment stack. It does not grant IAM administration, unrelated database access, or access to application secrets. The tag-based boundary assumes other projects do not use `Project=beforesubmit`.
+The customer-managed IAM policy in `deployment/iam-deployment-policy.json` must first be created under IAM Policies and attached to the deployment user by the account owner. Its JSON exceeds the user inline-policy limit; do not paste it as a user inline policy. It grants regional infrastructure metadata access, creation of tagged assignment infrastructure, maintenance of tagged resources, and management of the named assignment stack. It does not grant IAM administration, unrelated database access, or access to application secrets. The tag-based boundary assumes other projects do not use `Project=beforesubmit`.
 
 The `prepare` command compiles the frontend and builds allowlisted application bundles. It does not package `.env`, credentials, account exports, or source PDFs. State, SSH private keys, host keys, stack ARN, outputs, and detailed measurements stay under ignored `deployment/state/`.
 

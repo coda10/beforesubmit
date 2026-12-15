@@ -85,7 +85,7 @@ print("Temporary verification session created.")
         editable["revision"] = changed.json()["revision"]
         check("Second user cannot modify another user's checklist", other.put(path, json=editable).status_code == 404)
         check("Second user cannot delete another user's checklist", other.delete(path).status_code == 404)
-        ssh("app", "sudo systemctl stop beforesubmit-api && sudo docker restart beforesubmit-mongo && sudo systemctl start beforesubmit-api")
+        ssh("app", "sudo systemctl stop beforesubmit-api && sudo docker restart beforesubmit-mongo && for attempt in $(seq 1 30); do sudo docker exec beforesubmit-mongo mongosh --quiet --eval 'quit(db.adminCommand({ping:1}).ok ? 0 : 1)' && break; sleep 2; done; sudo systemctl start beforesubmit-api")
         for _ in range(30):
             try:
                 reopened = owner.get(path)

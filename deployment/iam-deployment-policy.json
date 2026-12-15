@@ -5,7 +5,7 @@
       "Sid": "ManageOnlyAssignmentStack",
       "Effect": "Allow",
       "Action": ["cloudformation:CreateStack", "cloudformation:UpdateStack", "cloudformation:DeleteStack", "cloudformation:DescribeStacks", "cloudformation:DescribeStackEvents", "cloudformation:DescribeStackResources", "cloudformation:ListStackResources", "cloudformation:GetTemplate"],
-      "Resource": "arn:aws:cloudformation:us-east-2:${aws:PrincipalAccount}:stack/beforesubmit-final/*"
+      "Resource": "arn:aws:cloudformation:us-east-2:*:stack/beforesubmit-final/*"
     },
     {
       "Sid": "ValidateAssignmentTemplate",
@@ -33,34 +33,41 @@
       "Effect": "Allow",
       "Action": "ec2:CreateTags",
       "Resource": "*",
-      "Condition": {"StringEquals": {"aws:RequestedRegion": "us-east-2", "aws:RequestTag/Project": "beforesubmit"}}
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "us-east-2", "aws:RequestTag/Project": "beforesubmit", "ec2:CreateAction": ["CreateVpc", "CreateSubnet", "CreateInternetGateway", "CreateRouteTable", "CreateSecurityGroup", "ImportKeyPair", "RunInstances"]}}
+    },
+    {
+      "Sid": "RetagOnlyExistingAssignmentResources",
+      "Effect": "Allow",
+      "Action": "ec2:CreateTags",
+      "Resource": "*",
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "us-east-2", "ec2:ResourceTag/Project": "beforesubmit", "aws:RequestTag/Project": "beforesubmit"}}
     },
     {
       "Sid": "LaunchAssignmentInstances",
       "Effect": "Allow",
       "Action": "ec2:RunInstances",
-      "Resource": "arn:aws:ec2:us-east-2:${aws:PrincipalAccount}:instance/*",
+      "Resource": "arn:aws:ec2:us-east-2:*:instance/*",
       "Condition": {"StringEquals": {"aws:RequestTag/Project": "beforesubmit", "ec2:InstanceType": ["t3.small", "m7i-flex.large"]}}
     },
     {
       "Sid": "CreateAssignmentLaunchVolumes",
       "Effect": "Allow",
       "Action": "ec2:RunInstances",
-      "Resource": "arn:aws:ec2:us-east-2:${aws:PrincipalAccount}:volume/*",
+      "Resource": "arn:aws:ec2:us-east-2:*:volume/*",
       "Condition": {"StringEquals": {"aws:RequestTag/Project": "beforesubmit"}}
     },
     {
       "Sid": "UseTaggedAssignmentNetworking",
       "Effect": "Allow",
       "Action": "ec2:RunInstances",
-      "Resource": ["arn:aws:ec2:us-east-2:${aws:PrincipalAccount}:subnet/*", "arn:aws:ec2:us-east-2:${aws:PrincipalAccount}:security-group/*", "arn:aws:ec2:us-east-2:${aws:PrincipalAccount}:key-pair/*"],
+      "Resource": ["arn:aws:ec2:us-east-2:*:subnet/*", "arn:aws:ec2:us-east-2:*:security-group/*", "arn:aws:ec2:us-east-2:*:key-pair/*"],
       "Condition": {"StringEquals": {"ec2:ResourceTag/Project": "beforesubmit"}}
     },
     {
       "Sid": "UseImageAndCreateLaunchNetworkInterfaces",
       "Effect": "Allow",
       "Action": "ec2:RunInstances",
-      "Resource": ["arn:aws:ec2:us-east-2::image/ami-*", "arn:aws:ec2:us-east-2:${aws:PrincipalAccount}:network-interface/*"],
+      "Resource": ["arn:aws:ec2:us-east-2::image/ami-*", "arn:aws:ec2:us-east-2:*:network-interface/*"],
       "Condition": {"StringEquals": {"aws:RequestedRegion": "us-east-2"}}
     },
     {
