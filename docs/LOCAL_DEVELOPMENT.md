@@ -1,12 +1,13 @@
 # Local development
 
-The current application runs entirely on this computer. Phases 1-3 cover the foundation, accounts, and manual checklist workflow. No AWS resources or model server are needed yet.
+The current application runs entirely on this computer. Phases 1-4 cover the foundation, accounts, checklists, and real local AI extraction. No AWS resources are needed. The model runs separately through Docker/vLLM; manual creation remains available when it is stopped.
 
 ## Prerequisites
 
 - Conda environment `beforesubmit`, with Python 3.11 and Node.js 22.
 - A local MongoDB server on `127.0.0.1:27017`. On this development machine, the existing MongoDB Windows service provides it.
 - Git for the incremental development history.
+- For AI extraction: Docker Desktop's Linux/GPU support and the local vLLM configuration in `deployment/compose.local-model.yml`.
 
 For a new machine:
 
@@ -52,6 +53,16 @@ Open `http://127.0.0.1:5173`. The app shows sign-in or restores an existing vali
 
 Ports are fixed: if 8000 or 5173 is already occupied, stop the previous project process or resolve the conflict before starting another copy.
 
+## Start the local model
+
+```powershell
+docker desktop start --detach
+docker compose -f deployment/compose.local-model.yml up -d
+docker compose -f deployment/compose.local-model.yml ps
+```
+
+Wait for healthy status; the first start downloads the image and model. [Model setup](../deployment/LOCAL_MODEL.md) records pinned versions and stop commands. The backend defaults to `http://127.0.0.1:8001/v1` and Qwen3-4B-Instruct-2507-FP8. If an older `.env` explicitly sets a different `VLLM_MODEL`, update that one setting to match the configured server and restart the API.
+
 ## Create the initial administrator
 
 In an activated terminal at the repository root:
@@ -68,6 +79,14 @@ Use a separate browser profile or private window for the regular account so it d
 
 ## Verify the application
 
+The complete check, including real model inference, is:
+
+```powershell
+.\scripts\verify-local.ps1
+```
+
+It requires all local services described above. It does not modify real accounts or checklists. Use `-SkipLiveModel` only when intentionally omitting the actual inference check. For separate ordinary checks (the real-model test is skipped unless its opt-in variable is set):
+
 From the repository root in a third activated terminal:
 
 ```powershell
@@ -83,11 +102,11 @@ The foundation persistence test removes only its uniquely identified temporary r
 
 ## Use the checklist workflow
 
-Sign in and choose **New checklist**. If signed in as administrator, first open the **Checklists** tab. Paste instructions and give the checklist a title. Creating it saves an empty draft; add requirements and supporting passages in the editor and choose **Save checklist**. Supporting passages must occur in the original instructions, allowing different whitespace from copied text.
+Sign in and choose **New checklist**. If signed in as administrator, first open the **Checklists** tab. Paste instructions and give the checklist a title. **Generate checklist** calls the local model and opens supported requirements for review; **Create manually** saves an empty draft for manual entry. Edit the requirements and supporting passages, then choose **Save checklist**. Supporting passages must occur in the original instructions, allowing different whitespace from copied text. If suggestions cannot be matched, they are excluded and the interface shows a warning with their count.
 
 Checking an item off saves its completion state immediately. Editing requirement text, passages, title, or instructions requires **Save checklist**. Unsaved work prompts before leaving or signing out. If another tab has saved a newer version, reload the saved version before making further changes.
 
-The [Phase 3 walkthrough](PHASE_3_VERIFICATION.md) includes sample instructions and a restart check. Extraction is manual until the real model integration in Phase 4.
+The [current local walkthrough](LOCAL_VERIFICATION.md) includes generation, access checks, and a restart check. The earlier [Phase 3 walkthrough](PHASE_3_VERIFICATION.md) documents manual creation.
 
 With both development servers running, also check:
 
@@ -103,6 +122,6 @@ If a newly added route returns HTTP 404 while tests pass, stop and restart the p
 
 ## Stop local development
 
-Press Ctrl+C in each project server terminal. Leave the existing MongoDB Windows service running if other projects use it. No cloud shutdown is required because this phase has not provisioned cloud resources.
+Press Ctrl+C in each project server terminal. Stop the project model with `docker compose -f deployment/compose.local-model.yml stop`. Leave the existing MongoDB Windows service and unrelated Docker applications running if other projects use them. No cloud shutdown is required because this phase has not provisioned cloud resources.
 
 The Vite preview command serves built static assets only. It does not provide the development API proxy or a production deployment; use the documented development command for the complete local foundation.

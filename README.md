@@ -12,16 +12,27 @@ The first version will request assignment instructions only, without completed s
 
 ## Status
 
-Phases 1-3 are implemented locally: React/TypeScript frontend, FastAPI backend, MongoDB, accounts, administrator user management, and personal checklists. Users can paste instructions, manually add/edit requirements and supporting passages, save, check items off, and reopen their work. AI extraction, vLLM, and AWS deployment are not implemented yet.
+Phases 1-4 are implemented locally: React/TypeScript frontend, FastAPI backend, MongoDB, accounts, administrator user management, and AI-assisted personal checklists. Users can paste instructions, generate requirements through a real local vLLM model, review/edit supported quotations, save, check items off, and reopen their work. AWS deployment is not implemented yet. The user's browser walkthrough for the latest features remains pending.
 
 ## Architecture direction
 
 - **React frontend:** provides sign-in, sign-out, administrator user management, and the personal checklist workflow.
-- **Python backend:** enforces authentication, administrator permissions, checklist ownership, source-passage validation, and revision-based updates. Model integration follows later.
+- **Python backend:** enforces authentication, administrator permissions, checklist ownership, source-passage validation, revision-based updates, and access to the local model.
 - **MongoDB:** stores accounts, password hashes, session-token hashes, login-attempt counters, checklists, and completion progress locally. Its later AWS deployment must remain private.
-- **Private vLLM server on AWS:** serves an open-weight model through an OpenAI-compatible endpoint.
+- **Local vLLM server in Docker:** serves Qwen3-4B-Instruct-2507-FP8 through an OpenAI-compatible endpoint. A private AWS deployment remains future work.
 
 For local development, the browser reaches Vite on `127.0.0.1:5173`, which proxies `/api` to FastAPI on `127.0.0.1:8000`; FastAPI connects to MongoDB on `127.0.0.1:27017`. The later cloud application will provide cross-device access without requiring students to run the model or database themselves. AWS configuration and vLLM feasibility on the allowed hardware remain pending.
+
+```mermaid
+flowchart LR
+    Browser -->|localhost:5173| React
+    React -->|/api proxy| FastAPI
+    FastAPI -->|Authentication, ownership, saved work| MongoDB
+    FastAPI -->|localhost:8001/v1| vLLM
+    vLLM -->|Structured requirements| FastAPI
+```
+
+All services currently run on this computer. The model's Docker port is published only on loopback; the browser does not connect to it or the database. See [the architecture and request trace](docs/ARCHITECTURE.md) for boundaries and the later AWS requirements.
 
 ## Repository structure
 
@@ -33,6 +44,7 @@ backend/                FastAPI and MongoDB configuration
   tests/                Foundation, account, and checklist integration checks
 deployment/             AWS and private vLLM deployment notes
 docs/                   Project discussion and documentation
+scripts/                Repeatable local verification
 environment.yml         Local Python and Node.js environment definition
 ```
 
@@ -59,6 +71,16 @@ npm --prefix frontend run dev
 
 Open `http://127.0.0.1:5173`. See [local development and verification](docs/LOCAL_DEVELOPMENT.md) for configuration, test commands, and shutdown steps.
 
+For AI generation, start the local model service too:
+
+```powershell
+docker desktop start --detach
+docker compose -f deployment/compose.local-model.yml up -d
+docker compose -f deployment/compose.local-model.yml ps
+```
+
+Wait for the model service to become healthy. Its first start downloads a large container image and model weights; later starts reuse cached files. See [model setup and shutdown](deployment/LOCAL_MODEL.md). The application can still create manual checklists when the model is unavailable.
+
 ## Create the initial administrator
 
 With the environment activated, from the repository root:
@@ -75,11 +97,23 @@ See [Phase 2 verification](docs/PHASE_2_VERIFICATION.md) for recorded results an
 
 ## Use checklists
 
-Sign in and choose **New checklist** (administrators can switch to the **Checklists** tab). Enter a title and paste non-sensitive assignment instructions. Create the checklist, then add each requirement and copy its supporting passage from the instructions. Choose **Save checklist** when finished editing.
+Sign in and choose **New checklist** (administrators can switch to the **Checklists** tab). Enter a title and paste non-sensitive assignment instructions. Choose **Generate checklist** to draft requirements through the local model, or **Create manually** to enter them yourself. Review and edit the requirements and quotations, then choose **Save checklist**.
 
 Completion checkboxes save immediately. Return to the checklist list to reopen saved work and progress. Only the owner can access a checklist; administrator status does not grant access to another user's work. A conflicting save from another tab requires reloading rather than overwriting newer changes.
 
-See [Phase 3 verification](docs/PHASE_3_VERIFICATION.md) for test results and a short walkthrough. Requirement extraction remains manual until the real model integration in Phase 4; no AI result is simulated.
+Only suggestions with passages found in the instructions are retained. If unsupported suggestions are excluded, the interface says how many. Review the original instructions for omissions; a matched quotation does not prove that the model interpreted it correctly or captured every requirement. Extraction errors retain the pasted input and offer manual creation. Automatic extraction accepts up to 12,000 characters; manual instructions allow up to 20,000.
+
+See [local verification and the browser walkthrough](docs/LOCAL_VERIFICATION.md) for current evidence. [Phase 3 verification](docs/PHASE_3_VERIFICATION.md) records the earlier manual-workflow milestone.
+
+## Verify locally
+
+With the frontend, API, MongoDB, and model running:
+
+```powershell
+.\scripts\verify-local.ps1
+```
+
+The script uses disposable test accounts/databases, includes actual model inference, and checks restart persistence, ownership, account deletion, failure handling, frontend interactions, and the production build. It does not replace your browser walkthrough. `-SkipLiveModel` explicitly skips the real-model check when only ordinary regression tests are needed.
 
 ## Development
 
@@ -89,4 +123,4 @@ See [the discussion record](docs/PROJECT_DISCUSSION.md) for product scope, cours
 
 ## AI use
 
-OpenAI Codex has assisted with reviewing the assignment, researching and discussing the product idea, documenting the project, creating the development environment, implementing the local React/FastAPI/MongoDB foundation, accounts, and checklist workflow, and preparing tests, fixes, and incremental commits. This disclosure will be updated as implementation progresses.
+OpenAI Codex has assisted with reviewing the assignment, researching and discussing the product idea, documenting the project, creating the development environment, implementing the local React/FastAPI/MongoDB application and vLLM integration, selecting and testing models, and preparing verification, fixes, and incremental commits. This disclosure will be updated as implementation progresses.

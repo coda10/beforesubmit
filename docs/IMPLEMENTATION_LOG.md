@@ -143,3 +143,19 @@ Five model-client tests passed using explicit HTTP fixtures for error and valida
 - Added four API generation tests with an explicitly simulated local HTTP endpoint, two frontend generation tests, and an opt-in test for actual vLLM inference plus restart persistence.
 
 Four generation route tests and all 14 frontend interaction tests passed; TypeScript and the production build passed. Real inference is still pending the container/model startup and is not inferred from fixture tests.
+
+### Model quality checks and revision
+
+- The initial Qwen3-1.7B server completed the full real authenticated workflow on a three-requirement synthetic example, measured at 4,716 ms for 173 prompt tokens and 84 completion tokens. The evidence is retained as `INITIAL_MODEL_TRIAL.json`, not presented as the final model's performance.
+- Broader tests exposed unsupported quotations and empty output from the smaller model. Tightened source boundaries and switched to the official instruction-tuned Qwen3-4B-Instruct-2507-FP8 model, pinned to revision `8591804019c8b22094c3b5b4454e0edc05dffc98`.
+- Verified that the FP8 model starts successfully on the available GPU. Its short passages and actions are schema-limited to 240 characters.
+- Unsupported suggestions are excluded rather than saved as quotations. Their count is preserved and shown to the user, with a reminder to check for missing requirements. If none survive validation, the request fails and nothing is saved.
+- Added regression checks for mixed supported/unsupported output and the visible omission warning. Final real-model and full-workflow verification follow below.
+
+The revised longer-input check produced 30 candidates from the 9,116-character course brief. Twenty-three passed quotation validation and seven were excluded. The process completed successfully without saving the diagnostic result into a real user's account. This is evidence of a usable supported draft, not proof of complete coverage.
+
+## Full local verification
+
+Ran `scripts/verify-local.ps1` with actual model inference enabled. All 31 backend tests, 15 frontend interaction tests, TypeScript/production build, running application checks, and Git whitespace validation passed. The real-model test exercised generation, save/update, logout denial, process-restart retrieval, denied regular-user account management, cross-user ownership, and deleted-account session/login revocation.
+
+The final warm-server model request measured 2,258 ms for 260 prompt tokens and 74 completion tokens, producing three supported items with no exclusions. Saved exact context and limitations in `LOCAL_MODEL_MEASUREMENT.json`; retained the initial 1.7B trial separately. Added `ARCHITECTURE.md`, a repeatable verification script, and `LOCAL_VERIFICATION.md` with the user's browser walkthrough. Tests used disposable databases and did not change the user's existing accounts or saved work. User browser testing of the new checklist/model flow remains pending.
