@@ -159,3 +159,7 @@ The revised longer-input check produced 30 candidates from the 9,116-character c
 Ran `scripts/verify-local.ps1` with actual model inference enabled. All 31 backend tests, 15 frontend interaction tests, TypeScript/production build, running application checks, and Git whitespace validation passed. The real-model test exercised generation, save/update, logout denial, process-restart retrieval, denied regular-user account management, cross-user ownership, and deleted-account session/login revocation.
 
 The final warm-server model request measured 2,258 ms for 260 prompt tokens and 74 completion tokens, producing three supported items with no exclusions. Saved exact context and limitations in `LOCAL_MODEL_MEASUREMENT.json`; retained the initial 1.7B trial separately. Added `ARCHITECTURE.md`, a repeatable verification script, and `LOCAL_VERIFICATION.md` with the user's browser walkthrough. Tests used disposable databases and did not change the user's existing accounts or saved work. User browser testing of the new checklist/model flow remains pending.
+
+### Shutdown
+
+At the user's request, stopped the project FastAPI server, Vite frontend, and local vLLM container after verification. Retained MongoDB, saved application data, and downloaded model caches for later use. Restart commands remain in `LOCAL_DEVELOPMENT.md` and `deployment/LOCAL_MODEL.md`.

@@ -64,7 +64,7 @@ The local deployment deliberately allows one active generation per application p
 
 ## Your browser walkthrough
 
-All services are left running for this check. Open `http://127.0.0.1:5173` and refresh to load the latest frontend.
+Start the local services using `LOCAL_DEVELOPMENT.md`, then open `http://127.0.0.1:5173` and refresh to load the latest frontend. The project servers were stopped at the user's request after automated verification.
 
 1. Sign in as administrator and create a disposable regular user. Use a private window or separate browser profile for that regular account.
 2. Choose **New checklist**, enter a title, and paste the three-sentence example above. Choose **Generate checklist**.
