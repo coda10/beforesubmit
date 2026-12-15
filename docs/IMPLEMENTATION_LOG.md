@@ -163,3 +163,9 @@ The final warm-server model request measured 2,258 ms for 260 prompt tokens and 
 ### Shutdown
 
 At the user's request, stopped the project FastAPI server, Vite frontend, and local vLLM container after verification. Retained MongoDB, saved application data, and downloaded model caches for later use. Restart commands remain in `LOCAL_DEVELOPMENT.md` and `deployment/LOCAL_MODEL.md`.
+
+## AWS CLI preparation - December 15, 2026
+
+The user selected AWS CLI so project infrastructure can be removed after exams/review. They clarified that they will explicitly tell us when deletion is appropriate; no automatic schedule or deadline is authorized.
+
+Installed the official current-user AWS CLI v2.44.0 after verifying the Amazon installer signature. No profiles were configured, no credentials were displayed, and no AWS resources were created or deleted. Added a read-only profile/identity helper and `deployment/AWS_CLI_AND_CLEANUP.md`. The planned deployment will track a project-specific CloudFormation stack and owned resource inventory, with account/region checks and leftover-resource verification before claiming teardown is complete. Cloud architecture, hardware/free-tier feasibility, and actual teardown implementation remain pending authenticated account access and provisioning.

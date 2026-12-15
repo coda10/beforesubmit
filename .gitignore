@@ -43,3 +43,6 @@ Thumbs.db
 
 # Local course brief; not part of the application source
 /final-fall-26.pdf
+
+# Per-account deployment inventory; templates use placeholders instead
+/deployment/state/
