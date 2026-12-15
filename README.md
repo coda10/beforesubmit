@@ -12,16 +12,18 @@ The first version will request assignment instructions only, without completed s
 
 ## Status
 
-Phases 1-4 are implemented locally: React/TypeScript frontend, FastAPI backend, MongoDB, accounts, administrator user management, and AI-assisted personal checklists. Users can paste instructions, generate requirements through a real local vLLM model, review/edit supported quotations, save, check items off, and reopen their work. AWS deployment is not implemented yet. The user's browser walkthrough for the latest features remains pending.
+Phases 1-4 and the AWS deployment are implemented. The application is live at **[BeforeSubmit](https://beforesubmit.3.16.203.8.sslip.io)** in Ohio (`us-east-2`). Your existing administrator username/password are preserved; regular development users and checklists were not copied.
+
+The deployed HTTPS workflow passed 25 checks covering account management, regular-user login, source-supported AI generation, ownership, restart persistence, logout, account-deletion revocation, and private database/model boundaries. The cloud CPU model recovered all three requirements in a short synthetic sample: the first request took 27.204 seconds and a second warm request took 19.346 seconds. See [cloud verification and limitations](docs/AWS_VERIFICATION.md). The user's administrator password-login/browser walkthrough remains to be completed before recording.
 
 ## Architecture direction
 
 - **React frontend:** provides sign-in, sign-out, administrator user management, and the personal checklist workflow.
-- **Python backend:** enforces authentication, administrator permissions, checklist ownership, source-passage validation, revision-based updates, and access to the local model.
-- **MongoDB:** stores accounts, password hashes, session-token hashes, login-attempt counters, checklists, and completion progress. It defaults to localhost; this machine now uses the user-provided remote connection in its private `.env`. AWS hosting and private-access compliance still need verification.
-- **Local vLLM server in Docker:** serves Qwen3-4B-Instruct-2507-FP8 through an OpenAI-compatible endpoint. A private AWS deployment remains future work.
+- **Python backend:** enforces authentication, administrator permissions, checklist ownership, source-passage validation, revision-based updates, and access to the configured model.
+- **MongoDB:** stores accounts, password hashes, session-token hashes, login-attempt counters, checklists, and completion progress. AWS MongoDB is bound to loopback on the private application instance. Local development retains its separate private `.env` configuration and data.
+- **vLLM in Docker:** the private AWS CPU host serves pinned Qwen3-0.6B. The development computer retains its separately verified GPU Qwen3-4B-Instruct-2507-FP8 configuration.
 
-For development, the browser reaches Vite on `127.0.0.1:5173`, which proxies `/api` to FastAPI on `127.0.0.1:8000`; FastAPI connects to the configured MongoDB endpoint. The default is `127.0.0.1:27017`; actual remote credentials belong only in ignored `backend/.env`. The later AWS application will provide cross-device access without requiring students to run the model or database themselves. AWS configuration and vLLM feasibility on the allowed hardware remain pending.
+For development, the browser reaches Vite on `127.0.0.1:5173`, which proxies `/api` to FastAPI on `127.0.0.1:8000`; FastAPI connects to the configured MongoDB endpoint. The default is `127.0.0.1:27017`; actual remote credentials belong only in ignored `backend/.env`. The AWS deployment serves compiled React through public HTTPS/Nginx and connects to private API/database/model services. Users need only a browser.
 
 ```mermaid
 flowchart LR
@@ -127,4 +129,4 @@ See [the discussion record](docs/PROJECT_DISCUSSION.md) for product scope, cours
 
 ## AI use
 
-OpenAI Codex has assisted with reviewing the assignment, researching and discussing the product idea, documenting the project, creating the development environment, implementing the local React/FastAPI/MongoDB application and vLLM integration, selecting and testing models, and preparing verification, fixes, and incremental commits. This disclosure will be updated as implementation progresses.
+OpenAI Codex has assisted with reviewing the assignment, researching and discussing the product idea, documenting the project, creating the development environment, implementing the React/FastAPI/MongoDB application and vLLM integration, selecting and testing models, deploying and verifying AWS infrastructure through the CLI, and preparing verification, fixes, documentation, and incremental commits. The student reviews the implementation and prepares the final submission and demonstration.

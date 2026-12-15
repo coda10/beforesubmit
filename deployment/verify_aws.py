@@ -77,6 +77,7 @@ print("Temporary verification session created.")
         check("Model quotations match instructions", bool(checklist["items"]) and all(" ".join(item["source"].split()) in instructions for item in checklist["items"]))
         path = "/api/checklists/" + checklist["id"]
         check("Second user cannot read another user's checklist", other.get(path).status_code == 404)
+        check("Administrator cannot read another user's checklist", admin.get(path).status_code == 404)
         editable = {key: checklist[key] for key in ["title", "instructions", "items", "revision"]}
         editable["items"][0]["completed"] = True
         editable["items"][0]["text"] = "Review the required deliverable"

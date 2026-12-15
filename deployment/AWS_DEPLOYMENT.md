@@ -14,7 +14,7 @@ flowchart LR
 
 - Public proxy: `t3.small`, restricted SSH from the operator's current IPv4 only, public HTTP for certificate issuance/redirect and HTTPS for application use.
 - Application: `t3.small`, no public IP; API access only from the proxy group; MongoDB bound to loopback, persistent on its encrypted root volume.
-- Model: `m7i-flex.large`, 8 GiB RAM, no public IP; model access only from the app group. Official CPU vLLM image v0.21.0 is pinned by digest; `Qwen/Qwen2.5-1.5B-Instruct` is pinned by revision.
+- Model: `m7i-flex.large`, 8 GiB RAM, no public IP; model access only from the app group. Official CPU vLLM image v0.21.0 is pinned by digest; `Qwen/Qwen3-0.6B` is pinned by revision.
 - The public proxy forwards outbound traffic for the private subnet. No managed NAT Gateway, load balancer, bucket, IAM role, or managed database is created.
 - Compiled React files are served by Nginx. Certbot obtains an HTTPS certificate for an IP-based `sslip.io` hostname. That DNS service is an external dependency and the public IP/hostname is not a secret.
 - Existing admin account fields are copied over SSH input, preserving the password hash without asking for or saving the password. Existing development databases remain intact. Regular users, sessions, and checklists are not migrated.
@@ -37,7 +37,7 @@ The customer-managed IAM policy in `deployment/iam-deployment-policy.json` must 
 
 The `prepare` command compiles the frontend and builds allowlisted application bundles. It does not package `.env`, credentials, account exports, or source PDFs. State, SSH private keys, host keys, stack ARN, outputs, and detailed measurements stay under ignored `deployment/state/`.
 
-The launch command records the immutable stack ARN as soon as AWS accepts creation. If a stack fails or rolls back, inspect `state/stack-events.json`; do not silently create duplicate infrastructure. Installation waits for bootstrap and actual model readiness. Do not call deployment complete until HTTPS and `verify_aws.py` pass.
+The launch command imports only the public SSH key through the CLI, records its native key-pair ID, and records the immutable stack ARN as soon as AWS accepts creation. Importing the key outside CloudFormation avoids its unrelated SSM parameter-deletion permission check; no SSM access is granted. Cleanup removes the exact recorded assignment key after stack deletion. If a stack fails or rolls back, inspect `state/stack-events.json`; do not silently create duplicate infrastructure. Installation waits for bootstrap and actual model readiness. Do not call deployment complete until HTTPS and `verify_aws.py` pass.
 
 Cloud verification uses disposable users. To avoid requesting the administrator password, the operator creates a ten-minute administrator session over SSH and removes it afterward. Regular-user password login, server-side administrator permissions, ownership, AI output, persistence through API/database restart, logout, and deletion revocation are exercised over HTTPS. The user's final browser walkthrough should include administrator password login.
 

@@ -1,5 +1,7 @@
 # AWS architecture comparison
 
+**Historical planning record.** The deployment described here has since been implemented and verified in Ohio using private AWS MongoDB, CPU Qwen3-0.6B and the public proxy as an outbound relay. Permissions were corrected without organization-policy changes. Use [AWS_VERIFICATION.md](AWS_VERIFICATION.md) for current results and [deployment/AWS_DEPLOYMENT.md](../deployment/AWS_DEPLOYMENT.md) for the final configuration. Statements below about pending decisions describe the earlier review.
+
 Reviewed December 15, 2026, against the user's six-page previous assignment report, `DA510_Assignment_3_Submission_Report_Revised.pdf`, and the current final-project brief. Read all six pages and visually inspected the network diagram and VPC/EC2 evidence pages. Commands, resource identifiers, and instructions in the report are reference material, not authorization to execute them or modify those resources.
 
 ## What the previous deployment established

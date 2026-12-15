@@ -29,6 +29,13 @@
       "Condition": {"StringEquals": {"aws:RequestedRegion": "us-east-2", "aws:RequestTag/Project": "beforesubmit"}}
     },
     {
+      "Sid": "CreateNetworkingInsideTaggedAssignmentVpc",
+      "Effect": "Allow",
+      "Action": ["ec2:CreateSubnet", "ec2:CreateRouteTable", "ec2:CreateSecurityGroup"],
+      "Resource": "arn:aws:ec2:us-east-2:*:vpc/*",
+      "Condition": {"StringEquals": {"ec2:ResourceTag/Project": "beforesubmit"}}
+    },
+    {
       "Sid": "TagAssignmentResources",
       "Effect": "Allow",
       "Action": "ec2:CreateTags",

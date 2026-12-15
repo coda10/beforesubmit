@@ -1,0 +1,27 @@
+{
+  "instructions": "Submit a PDF report. Include an architecture diagram. Record a five-minute demonstration video.",
+  "items": [
+    {
+      "text": "Submit a PDF report.",
+      "source": "Submit a PDF report."
+    },
+    {
+      "text": "Include an architecture diagram.",
+      "source": "Include an architecture diagram."
+    },
+    {
+      "text": "Record a five-minute demonstration video.",
+      "source": "Record a five-minute demonstration video."
+    }
+  ],
+  "generation": {
+    "model": "Qwen/Qwen3-0.6B",
+    "request_id": "87243e59ad82485a8e65106e05913989",
+    "elapsed_ms": 19346,
+    "prompt_tokens": 273,
+    "completion_tokens": 86,
+    "omitted_items": 0
+  },
+  "measured_at": "2026-12-15T22:31:35.499448+00:00",
+  "method": "Second synthetic request after full cloud workflow verification; application model client on private API instance; no checklist stored."
+}

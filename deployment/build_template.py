@@ -27,7 +27,6 @@ def build():
         add(f"{name}Routes", "RouteTable", {"VpcId": ref("Vpc"), "Tags": tags(f"{name.lower()}-routes")})
         add(f"{name}Association", "SubnetRouteTableAssociation", {"SubnetId": ref(f"{name}Subnet"), "RouteTableId": ref(f"{name}Routes")})
     add("InternetRoute", "Route", {"RouteTableId": ref("PublicRoutes"), "DestinationCidrBlock": "0.0.0.0/0", "GatewayId": ref("Gateway")}, DependsOn="GatewayAttachment")
-    add("DeploymentKey", "KeyPair", {"KeyName": "beforesubmit-final", "PublicKeyMaterial": ref("SshPublicKey"), "Tags": tags("ssh")})
     add("ProxyGroup", "SecurityGroup", {"GroupDescription": "Assignment public HTTPS, restricted operator SSH, private egress relay", "VpcId": ref("Vpc"), "Tags": tags("proxy"), "SecurityGroupIngress": [
         {"IpProtocol": "tcp", "FromPort": 22, "ToPort": 22, "CidrIp": ref("OperatorCidr")},
         {"IpProtocol": "tcp", "FromPort": 80, "ToPort": 80, "CidrIp": "0.0.0.0/0"},
@@ -90,15 +89,15 @@ mkswap /swapfile
 swapon /swapfile
 echo '/swapfile none swap sw 0 0' >> /etc/fstab
 install -d /var/lib/beforesubmit/model-cache
-docker run -d --name beforesubmit-model --restart unless-stopped --shm-size=1g -p 8001:8001 \
-  -e VLLM_CPU_KVCACHE_SPACE=1 -e OMP_NUM_THREADS=2 -e VLLM_CPU_OMP_THREADS_BIND=auto \
+docker run -d --name beforesubmit-model --label Project=beforesubmit --restart unless-stopped --shm-size=1g -p 8001:8001 \
+  -e VLLM_CPU_KVCACHE_SPACE=1 -e OMP_NUM_THREADS=2 -e VLLM_CPU_OMP_THREADS_BIND=0-1 \
   -e HF_HUB_DISABLE_TELEMETRY=1 -e VLLM_NO_USAGE_STATS=1 -e DO_NOT_TRACK=1 \
   -v /var/lib/beforesubmit/model-cache:/root/.cache/huggingface \
   vllm/vllm-openai-cpu:v0.21.0-x86_64@sha256:eb680690f111f2b26316265716218f31ce0a0f83efdcac1821fc6caeed41baea \
-  Qwen/Qwen2.5-1.5B-Instruct --revision 989aa7980e4cf806f80c7fef2b1adb7bc71aa306 \
-  --served-model-name Qwen/Qwen2.5-1.5B-Instruct --host 0.0.0.0 --port 8001 \
+  Qwen/Qwen3-0.6B --revision c1899de289a04d12100db370d81485cdf75e47ca \
+  --served-model-name Qwen/Qwen3-0.6B --host 0.0.0.0 --port 8001 \
   --dtype bfloat16 --max-model-len 8192 --max-num-seqs 1 --max-num-batched-tokens 512 \
-  --enforce-eager --generation-config vllm --disable-log-requests
+  --enforce-eager --generation-config vllm --no-enable-log-requests
 touch /var/lib/beforesubmit-bootstrap-ready
 """
     for name, instance_type, group, subnet, script, disk, private_ip in [
@@ -106,7 +105,7 @@ touch /var/lib/beforesubmit-bootstrap-ready
         ("App", "t3.small", "AppGroup", "PrivateSubnet", app, 16, "10.74.2.10"),
         ("Model", "m7i-flex.large", "ModelGroup", "PrivateSubnet", model, 40, "10.74.2.20"),
     ]:
-        properties = {"ImageId": ref("ImageId"), "InstanceType": instance_type, "KeyName": ref("DeploymentKey"), "SubnetId": ref(subnet), "PrivateIpAddress": private_ip, "SecurityGroupIds": [ref(group)], "Tags": tags(name.lower()), "PropagateTagsToVolumeOnCreation": True, "MetadataOptions": {"HttpTokens": "required", "HttpEndpoint": "enabled"}, "BlockDeviceMappings": [{"DeviceName": "/dev/sda1", "Ebs": {"VolumeSize": disk, "VolumeType": "gp3", "Encrypted": True, "DeleteOnTermination": True}}], "UserData": {"Fn::Base64": script}}
+        properties = {"ImageId": ref("ImageId"), "InstanceType": instance_type, "KeyName": ref("SshKeyName"), "SubnetId": ref(subnet), "PrivateIpAddress": private_ip, "SecurityGroupIds": [ref(group)], "Tags": tags(name.lower()), "PropagateTagsToVolumeOnCreation": True, "MetadataOptions": {"HttpTokens": "required", "HttpEndpoint": "enabled"}, "BlockDeviceMappings": [{"DeviceName": "/dev/sda1", "Ebs": {"VolumeSize": disk, "VolumeType": "gp3", "Encrypted": True, "DeleteOnTermination": True}}], "UserData": {"Fn::Base64": script}}
         if name == "Proxy":
             properties["SourceDestCheck"] = False
         else:
@@ -115,7 +114,7 @@ touch /var/lib/beforesubmit-bootstrap-ready
     add("PrivateEgress", "Route", {"RouteTableId": ref("PrivateRoutes"), "DestinationCidrBlock": "0.0.0.0/0", "InstanceId": ref("Proxy")})
     return {"AWSTemplateFormatVersion": "2010-09-09", "Description": "BeforeSubmit coursework: public proxy/egress, private API/MongoDB and private CPU vLLM. Delete stack only after marking.", "Parameters": {
         "ImageId": {"Type": "AWS::EC2::Image::Id"}, "AvailabilityZone": {"Type": "AWS::EC2::AvailabilityZone::Name", "Default": "us-east-2a"},
-        "OperatorCidr": {"Type": "String", "AllowedPattern": r"\d+\.\d+\.\d+\.\d+/32"}, "SshPublicKey": {"Type": "String"},
+        "OperatorCidr": {"Type": "String", "AllowedPattern": r"\d+\.\d+\.\d+\.\d+/32"}, "SshKeyName": {"Type": "AWS::EC2::KeyPair::KeyName", "Default": "beforesubmit-final"},
     }, "Resources": resources, "Outputs": {
         "ProxyIp": {"Value": {"Fn::GetAtt": ["Proxy", "PublicIp"]}},
         "AppPrivateIp": {"Value": {"Fn::GetAtt": ["App", "PrivateIp"]}},

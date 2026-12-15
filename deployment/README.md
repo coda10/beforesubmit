@@ -1,17 +1,13 @@
 # Deployment
 
-AWS configuration and private vLLM deployment instructions will live here. No cloud resources have been provisioned.
+BeforeSubmit is live at **https://beforesubmit.3.16.203.8.sslip.io** in Ohio (`us-east-2`).
 
-See [AWS CLI preparation and cleanup](AWS_CLI_AND_CLEANUP.md) for profile setup and the planned project-scoped teardown. The user will explicitly tell us when to delete the deployment; no deletion schedule exists. The [local model setup](LOCAL_MODEL.md) covers the current Docker/vLLM server.
+- [Architecture, CLI deployment and cleanup](AWS_DEPLOYMENT.md)
+- [Cloud verification and measured model latency](../docs/AWS_VERIFICATION.md)
+- [Five-minute demonstration outline](../docs/VIDEO_WALKTHROUGH.md)
+- [Dedicated CLI profile setup](AWS_CLI_AND_CLEANUP.md)
+- [Separate local GPU-model setup](LOCAL_MODEL.md)
 
-Before implementation, verify that a suitable open-weight model can run through vLLM on AWS hardware permitted by the assignment and available under the account's free-tier allowance.
+The accepted deployment uses a public Nginx/React proxy, private FastAPI/MongoDB, and private CPU vLLM with pinned Qwen3-0.6B. AWS CLI/CloudFormation manage the assignment resources. Private state and credentials stay outside Git. No GitHub Actions setup is required.
 
-The deployment documentation must eventually include:
-
-- An architecture sketch and public/private endpoint boundaries.
-- Model deployment and application configuration with secret placeholders.
-- Database initialization and the exact one-time administrator setup command.
-- Application startup, restart, and shutdown instructions.
-- Verification of authentication, authorization, persistence, and deleted-account access revocation.
-- A measured application-to-vLLM request with model name and measurement context.
-- Steps to shut down resources that incur charges.
+The user will explicitly request deletion after marking; no deletion schedule exists. Cleanup targets the recorded stack and imported SSH public-key ID, then checks for project-tagged leftovers.
