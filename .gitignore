@@ -4,6 +4,8 @@
 !.env.example
 *.pem
 *.key
+*_accessKeys.csv
+*_credentials.csv
 .aws/
 .codex/
 

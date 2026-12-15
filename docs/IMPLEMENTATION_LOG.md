@@ -169,3 +169,9 @@ At the user's request, stopped the project FastAPI server, Vite frontend, and lo
 The user selected AWS CLI so project infrastructure can be removed after exams/review. They clarified that they will explicitly tell us when deletion is appropriate; no automatic schedule or deadline is authorized.
 
 Installed the official current-user AWS CLI v2.44.0 after verifying the Amazon installer signature. No profiles were configured, no credentials were displayed, and no AWS resources were created or deleted. Added a read-only profile/identity helper and `deployment/AWS_CLI_AND_CLEANUP.md`. The planned deployment will track a project-specific CloudFormation stack and owned resource inventory, with account/region checks and leftover-resource verification before claiming teardown is complete. Cloud architecture, hardware/free-tier feasibility, and actual teardown implementation remain pending authenticated account access and provisioning.
+
+### Dedicated IAM credentials
+
+The first browser login selected a broader assumed role. At the user's request, cleared that profile's local cached sign-in and verified it no longer authenticated. The user then supplied an IAM key CSV for the dedicated deployment user.
+
+Excluded exported key CSVs from Git, verified the supplied file was untracked, moved it outside the project into the user's AWS imports folder, and configured `beforesubmit-iam` through the local CLI without displaying key values. STS verified the intended `beforesubmit-deployer` IAM user. Updated the read-only helper's default profile and deployment notes. No cloud resources or IAM permissions were changed. Deployment permissions and hardware/free-tier feasibility remain to be established.

@@ -1,4 +1,4 @@
-param([string]$ProfileName = 'beforesubmit')
+param([string]$ProfileName = 'beforesubmit-iam')
 
 $ErrorActionPreference = 'Stop'
 $awsCommand = Get-Command aws -ErrorAction SilentlyContinue
@@ -20,7 +20,7 @@ if ($ProfileName -notin $profileNames) {
     [pscustomobject]@{
         Profile = $ProfileName
         State = 'SignInRequired'
-        NextStep = "aws login --profile $ProfileName"
+        NextStep = "aws configure --profile $ProfileName"
     }
     return
 }
