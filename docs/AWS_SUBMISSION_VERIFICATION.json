@@ -1,0 +1,70 @@
+{
+  "url": "https://beforesubmit.3.16.203.8.sslip.io",
+  "region": "us-east-2",
+  "started_at": "2026-12-15T22:41:20.199038+00:00",
+  "checks": [
+    "HTTPS frontend and database health",
+    "Anonymous checklist access denied",
+    "Administrator creates verification user a",
+    "Regular user HTTPS login a",
+    "Secure HttpOnly session cookie a",
+    "Administrator creates verification user b",
+    "Regular user HTTPS login b",
+    "Secure HttpOnly session cookie b",
+    "Regular user cannot manage accounts",
+    "Regular-user account creation POST denied",
+    "Denied account creation creates no user",
+    "Actual cloud model creates a checklist",
+    "Model quotations match instructions",
+    "Second user cannot read another user's checklist",
+    "Administrator cannot read another user's checklist",
+    "Owner edits and checks off a requirement",
+    "Second user cannot modify another user's checklist",
+    "Second user cannot delete another user's checklist",
+    "Checklist and session survive API and MongoDB restart",
+    "Owner logs out after restart",
+    "New model request after logout requires login",
+    "Returning user signs in again after restart",
+    "Returning user retrieves saved progress",
+    "Logout succeeds",
+    "Logout revokes access",
+    "Administrator deletes active user",
+    "Account deletion revokes existing session",
+    "Deleted user's existing session cannot retrieve result",
+    "Deleted credentials cannot sign in again",
+    "Public port 27017 is inaccessible",
+    "Public port 8000 is inaccessible",
+    "Public port 8001 is inaccessible",
+    "API/database and model instances have no public IP"
+  ],
+  "admin_authentication": "Temporary operator-seeded admin session over SSH; existing password hash preserved, admin password login requires user's walkthrough.",
+  "sample": {
+    "instructions": "Submit a PDF report. Include an architecture diagram. Record a five-minute demonstration video.",
+    "items": [
+      {
+        "text": "Submit a PDF report.",
+        "source": "Submit a PDF report."
+      },
+      {
+        "text": "Include an architecture diagram.",
+        "source": "Include an architecture diagram."
+      },
+      {
+        "text": "Record a five-minute demonstration video.",
+        "source": "Record a five-minute demonstration video."
+      }
+    ]
+  },
+  "model": {
+    "model": "Qwen/Qwen3-0.6B",
+    "request_id": "99bf511ab2874e5e842472626f5f6533",
+    "elapsed_ms": 18825,
+    "prompt_tokens": 271,
+    "completion_tokens": 86,
+    "omitted_items": 0,
+    "accepted_items": 3
+  },
+  "request_elapsed_ms": 18882,
+  "status": "passed",
+  "verified_at": "2026-12-15T22:42:04.918602+00:00"
+}

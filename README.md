@@ -14,7 +14,7 @@ The first version will request assignment instructions only, without completed s
 
 Phases 1-4 and the AWS deployment are implemented. The application is live at **[BeforeSubmit](https://beforesubmit.3.16.203.8.sslip.io)** in Ohio (`us-east-2`). Your existing administrator username/password are preserved; regular development users and checklists were not copied.
 
-The deployed HTTPS workflow passed 25 checks covering account management, regular-user login, source-supported AI generation, ownership, restart persistence, logout, account-deletion revocation, and private database/model boundaries. The cloud CPU model recovered all three requirements in a short synthetic sample: the first request took 27.204 seconds and a second warm request took 19.346 seconds. See [cloud verification and limitations](docs/AWS_VERIFICATION.md). The user's administrator password-login/browser walkthrough remains to be completed before recording.
+The deployed HTTPS workflow passed 33 checks covering account management, regular-user login, source-supported AI generation, ownership, restart persistence, logout, account-deletion revocation, and private database/model boundaries. Four further cloud checks verify first-admin CLI setup in a disposable database. The cloud CPU model recovered all three requirements in a short synthetic sample: the first request took 27.204 seconds a warm repeat took 19.346 seconds and final acceptance generation took 18.825 seconds. See [cloud verification and limitations](docs/AWS_VERIFICATION.md). The user's administrator password-login/browser walkthrough remains to be completed before recording.
 
 ## Architecture direction
 
@@ -121,6 +121,8 @@ The script keeps disposable test accounts/databases on the local MongoDB service
 
 The assignment targets Ohio (`us-east-2`) using the dedicated AWS CLI profile. See [deployment and cleanup commands](deployment/AWS_DEPLOYMENT.md), [current AWS verification status](docs/AWS_VERIFICATION.md), and [the five-minute video outline](docs/VIDEO_WALKTHROUGH.md). Deployment scripts being committed does not mean the app is deployed: use the verification status and actual recorded cloud results.
 
+The final submission report is available as a [PDF](output/pdf/DA510_BeforeSubmit_Final_Report.pdf) and an [editable Word document](output/documents/DA510_BeforeSubmit_Final_Report.docx).
+
 ## Development
 
 Implement and verify the project in meaningful increments, committing and pushing each completed step. Keep secrets, local environments, generated dependencies, and runtime data out of Git.
@@ -129,4 +131,4 @@ See [the discussion record](docs/PROJECT_DISCUSSION.md) for product scope, cours
 
 ## AI use
 
-OpenAI Codex has assisted with reviewing the assignment, researching and discussing the product idea, documenting the project, creating the development environment, implementing the React/FastAPI/MongoDB application and vLLM integration, selecting and testing models, deploying and verifying AWS infrastructure through the CLI, and preparing verification, fixes, documentation, and incremental commits. The student reviews the implementation and prepares the final submission and demonstration.
+OpenAI Codex has assisted with reviewing the assignment, researching and discussing the product idea, documenting the project, creating the development environment, implementing the React/FastAPI/MongoDB application and vLLM integration, selecting and testing models, deploying and verifying AWS infrastructure through the CLI, drafting the submission report, and preparing verification, fixes, documentation, and incremental commits. The student reviews the implementation/report and prepares the final submission and demonstration.

@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "method": "Actual python -m app.cli create-admin subprocess on private AWS app host, fresh disposable database; generated password supplied through captured stdin; no password recorded.",
+  "checks": [
+    "Fresh cloud CLI prompts and creates administrator",
+    "Password stored as verified Argon2id hash",
+    "Second invocation exits without another admin or further input",
+    "Production administrator remains unchanged"
+  ],
+  "disposable_database_removed": true
+}
