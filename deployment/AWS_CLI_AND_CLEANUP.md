@@ -22,7 +22,7 @@ aws --version
 aws configure --profile beforesubmit-iam
 ```
 
-Enter the access key ID and secret only in the local prompts, with region `us-east-1` and output `json` for this project's current configuration. A new terminal is needed for the installer's PATH update; otherwise invoke `$env:LOCALAPPDATA\Programs\Amazon\AWSCLIV2\aws.exe` explicitly. Do not paste passwords, access keys, session tokens, or login codes into chat or the repository. Do not place credential exports in the project directory.
+Enter the access key ID and secret only in the local prompts, with region `us-east-2` (Ohio, the project's assigned region) and output `json`. A new terminal is needed for the installer's PATH update; otherwise invoke `$env:LOCALAPPDATA\Programs\Amazon\AWSCLIV2\aws.exe` explicitly. Do not paste passwords, access keys, session tokens, or login codes into chat or the repository. Do not place credential exports in the project directory.
 
 Verify access without changing cloud resources:
 
